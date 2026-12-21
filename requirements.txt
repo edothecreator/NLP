@@ -1,0 +1,38 @@
+# =============================================================================
+# Moroccan Darija Sentiment Analysis - dependencies
+# =============================================================================
+# Main pipeline (steps 1-5, 7) runs on Python 3.11, 3.12, 3.13 or 3.14.
+# Versions below are the ones the project was validated against.
+# =============================================================================
+
+# Core data handling
+pandas>=2.0
+numpy>=1.24
+
+# Machine learning / vectorization
+scikit-learn>=1.3
+scipy>=1.10
+
+# Visualization
+matplotlib>=3.7
+seaborn>=0.12
+
+# Arabic text shaping for readable Arabic labels in matplotlib
+arabic-reshaper>=3.0
+python-bidi>=0.4
+
+# Arabic NLP (optional light stemmer, tokenization helpers)
+nltk>=3.8
+tashaphyne>=0.3.6
+
+# -----------------------------------------------------------------------------
+# Word2Vec (steps 6 and figure 7) requires gensim.
+# IMPORTANT: gensim does NOT build on Python 3.14 (gensim issue #3640).
+# Install gensim in a dedicated Python 3.11/3.12/3.13 environment:
+#
+#     py -3.12 -m venv .venv-w2v
+#     .venv-w2v\Scripts\pip install -r requirements.txt gensim
+#
+# main.py auto-detects this venv and delegates the Word2Vec steps to it.
+# -----------------------------------------------------------------------------
+gensim>=4.3 ; python_version < "3.14"

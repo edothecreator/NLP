@@ -1,0 +1,28 @@
+# Virtual environments
+.venv/
+.venv-w2v/
+venv/
+
+# Python caches
+__pycache__/
+*.pyc
+*.pyo
+
+# Generated artifacts (reproducible via `python main.py`)
+data/corpus/
+data/features/
+data/raw/
+data/processed_comments.csv
+results/figures/
+results/*.png
+results/*.csv
+results/analysis_summary.md
+reports/rapport_final.html
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# NOTE: the original dataset "MAC corpus.csv" is intentionally NOT ignored.
