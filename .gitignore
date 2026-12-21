@@ -18,6 +18,11 @@ results/*.png
 results/*.csv
 results/analysis_summary.md
 reports/rapport_final.html
+data/external/
+data/analytics/
+results/group8/
+.ollama/
+.pytest_cache/
 
 # OS / editor
 .DS_Store

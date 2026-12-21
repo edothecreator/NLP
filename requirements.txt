@@ -36,3 +36,10 @@ tashaphyne>=0.3.6
 # main.py auto-detects this venv and delegates the Word2Vec steps to it.
 # -----------------------------------------------------------------------------
 gensim>=4.3 ; python_version < "3.14"
+
+# Application and executed submission notebooks (Python 3.12 recommended)
+streamlit>=1.45,<2
+nbformat>=5.10
+nbclient>=0.10
+ipykernel>=6.29
+markdown>=3.7

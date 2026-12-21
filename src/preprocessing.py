@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parent))
@@ -59,7 +60,7 @@ _DIACRITICS_RE = re.compile(r"[\u064B-\u065F\u0670\u0640]")
 
 # Keep only: Arabic letters, Latin letters, digits, whitespace.
 # Everything else (punctuation, emoji, symbols) becomes a space.
-_KEEP_RE = re.compile(r"[^\u0600-\u06FF\u0750-\u077FA-Za-z0-9\s]")
+_KEEP_RE = re.compile(r"[^\u0600-\u06FF\u0750-\u077FA-Za-zÀ-ÖØ-öø-ÿĀ-ſ0-9\s]")
 
 _MULTISPACE_RE = re.compile(r"\s+")
 
@@ -133,7 +134,10 @@ def squeeze_elongation(text: str) -> str:
 
 def normalize_punct_symbols(text: str) -> str:
     """Replace punctuation/emoji/symbols with spaces (keep AR+LAT+digits)."""
-    return _KEEP_RE.sub(" ", text)
+    text = _KEEP_RE.sub(" ", text)
+    return "".join(
+        char if char.isspace() or char.isalnum() else " " for char in text
+    )
 
 
 def normalize_whitespace(text: str) -> str:
@@ -151,7 +155,7 @@ def clean_text(text: str) -> str:
     """
     if text is None:
         return ""
-    text = str(text)
+    text = unicodedata.normalize("NFC", str(text))
 
     text = strip_urls_html(text)
     text = strip_mentions(text)
