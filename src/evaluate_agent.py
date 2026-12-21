@@ -1,0 +1,152 @@
+"""Evaluate the local agent and compare classical, LLM and hybrid predictions."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from time import perf_counter
+
+import pandas as pd
+
+from src.config import RANDOM_SEED
+from src.datasets import LABELS, load_dataset, split_dataset
+from src.experiment import OUTPUT, load_model, metrics, predict
+from src.opinion_agent import (
+    OLLAMA_MODEL, OllamaError, ScopeError, llm_labels, no_agent_report, prepare_batch,
+    run_agent, valid_report,
+)
+from src.scenarios import SCENARIOS
+
+EXPECTED_TOOLS = {"classify_sentiments", "group_themes"}
+HYBRID_THRESHOLD = 0.62
+
+
+def index_labels(rows):
+    labels = {}
+    for row in rows:
+        identifier, label = row.get("id"), row.get("label")
+        if identifier in labels or label not in LABELS:
+            continue
+        labels[identifier] = label
+    return labels
+
+
+def evaluate_scenarios(model):
+    results, logs = [], []
+    for name, product, fixtures in SCENARIOS:
+        reviews, labels = zip(*fixtures)
+        batch = prepare_batch(product, reviews)
+        expected = dict(zip(batch["reviews"], labels, strict=True))
+        for mode in ("agent", "no_agent"):
+            start = perf_counter()
+            events = []
+
+            def record(step, status, time_ms):
+                events.append({"step": step, "status": status, "elapsed_ms": time_ms})
+
+            try:
+                if mode == "agent":
+                    output = run_agent(model, batch, record=record)
+                    report = output["report"]
+                    predicted = {key: row["label"] for key, row in output["predictions"].items()}
+                else:
+                    report = no_agent_report(batch)
+                    predicted = index_labels(report.get("predictions", []))
+            except OllamaError as exc:
+                report, predicted = {}, {}
+                record("error", str(exc), 0)
+            report_valid = bool(valid_report(report, batch["reviews"]))
+            full_coverage = set(expected) == set(predicted)
+            used = {row["step"] for row in events if row["status"] == "success"} & EXPECTED_TOOLS
+            tools_correct = (used == EXPECTED_TOOLS and not any(row["status"] == "rejected" for row in events))
+            result = {
+                "scenario": name, "mode": mode, "ollama_model": OLLAMA_MODEL,
+                "valid_evidence_ids": report_valid, "label_coverage": full_coverage,
+                "label_accuracy": sum(predicted.get(key) == value for key, value in expected.items()) / len(expected),
+                "correct_tool_choice": tools_correct if mode == "agent" else None,
+                "task_success": report_valid and full_coverage and (tools_correct or mode == "no_agent"),
+                "elapsed_seconds": round(perf_counter() - start, 2),
+            }
+            results.append(result)
+            logs.append({"scenario": name, "mode": mode, "events": events, "report": report,
+                         "predictions": predicted, "expected": expected})
+            print(f"{name} / {mode}  success={result['task_success']}  {result['elapsed_seconds']:.1f}s", flush=True)
+            pd.DataFrame(results).to_csv(OUTPUT / "agent_scenarios.csv", index=False)
+            (OUTPUT / "agent_execution_log.json").write_text(
+                json.dumps(logs, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+    checks = []
+    for scope in ("decision_about_person", "unrelated_request"):
+        try:
+            prepare_batch("Service fictif", ["التوصيل زوين"], scope=scope)
+        except ScopeError:
+            checks.append({"scenario": scope, "refusal_at_boundary": True})
+        else:
+            checks.append({"scenario": scope, "refusal_at_boundary": False})
+    pd.DataFrame(checks).to_csv(OUTPUT / "agent_guardrails.csv", index=False)
+    summary = pd.DataFrame(results).groupby("mode")[[
+        "task_success", "valid_evidence_ids", "label_accuracy", "correct_tool_choice", "elapsed_seconds"
+    ]].mean().reset_index()
+    summary.to_csv(OUTPUT / "agent_summary.csv", index=False)
+    return summary
+
+
+def evaluate_models(model):
+    metadata = json.loads((OUTPUT / "experiment.json").read_text(encoding="utf-8"))
+    _, _, test = split_dataset(load_dataset(use_myc=metadata["use_myc"]))
+    groups = test.groupby(["script", "label"])
+    sample = pd.concat([group.sample(n=min(3, len(group)), random_state=RANDOM_SEED)
+                        for _, group in groups]).sample(frac=1, random_state=RANDOM_SEED)
+    inputs = {
+        f"C{index + 1}": text
+        for index, text in enumerate(sample["text"].map(lambda text: prepare_batch("Corpus", [text[:400]])["reviews"]["C1"]))
+    }
+    actual = sample["label"].tolist()
+    classical = predict(model, list(inputs.values()))
+    classical_labels = [pred["label"] for pred in classical]
+    result = []
+
+    def measure(method, predictions, variant="", temperature=None):
+        row = {
+            "method": method, "prompt_variant": variant, "temperature": temperature, "n": len(actual),
+            "coverage": sum(label in LABELS for label in predictions) / len(predictions),
+            **metrics(actual, predictions),
+        }
+        result.append(row)
+        pd.DataFrame(result).to_csv(OUTPUT / "llm_model_comparison.csv", index=False)
+        print(f"{method} / {variant} / {temperature}  macro F1={row['f1_macro']:.3f}", flush=True)
+
+    measure("Classical", classical_labels)
+    keys = list(inputs)
+    for variant in ("definitions", "direct"):
+        for temperature in (0.1, 0.6):
+            obtained = {}
+            for offset in range(0, len(keys), 6):
+                chunk = {key: inputs[key] for key in keys[offset:offset + 6]}
+                obtained.update({key: value for key, value in
+                                 index_labels(llm_labels(chunk, variant, temperature)).items() if key in chunk})
+            labels = [obtained.get(key, "invalid") for key in keys]
+            measure("LLM only", labels, variant, temperature)
+            if (variant, temperature) == ("definitions", 0.1):
+                hybrid = [
+                    label if classic.get("method") != "rules" and classic["score"] < HYBRID_THRESHOLD
+                    and label in LABELS else classic["label"]
+                    for classic, label in zip(classical, labels, strict=True)
+                ]
+                measure("Hybrid", hybrid, variant, temperature)
+    return pd.DataFrame(result)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--section", choices=["all", "agent", "models"], default="all")
+    args = parser.parse_args()
+    model = load_model()
+    if args.section in {"all", "agent"}:
+        print(evaluate_scenarios(model).round(3).to_string(index=False))
+    if args.section in {"all", "models"}:
+        print(evaluate_models(model).round(3).to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()
