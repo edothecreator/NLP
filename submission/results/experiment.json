@@ -1,0 +1,20 @@
+{
+  "train": 13501,
+  "validation": 2893,
+  "test": 2894,
+  "use_myc": true,
+  "selected": "Linear SVM + review cues / Word + char TF-IDF",
+  "seed": 42,
+  "test_metrics": {
+    "accuracy": 0.9056668970283345,
+    "precision_macro": 0.667234469295695,
+    "recall_macro": 0.6294944313037719,
+    "f1_macro": 0.6395300938020513
+  },
+  "without_emoji": {
+    "accuracy": 0.7612301313061507,
+    "precision_macro": 0.5160612932041504,
+    "recall_macro": 0.5524549022877921,
+    "f1_macro": 0.5295876773771042
+  }
+}

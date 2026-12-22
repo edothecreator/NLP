@@ -1,0 +1,12 @@
+source,script,label,count
+MAC,Arabic,mixed,95
+MAC,Arabic,negative,474
+MAC,Arabic,neutral,623
+MAC,Arabic,positive,1347
+MAC,Arabic + Latin,neutral,1
+MYC,Arabic,negative,4525
+MYC,Arabic,positive,3235
+MYC,Arabic + Latin,negative,99
+MYC,Arabic + Latin,positive,245
+MYC,Latin,negative,994
+MYC,Latin,positive,1863

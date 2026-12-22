@@ -1,0 +1,761 @@
+{
+  "study": {
+    "train": 13501,
+    "validation": 2893,
+    "test": 2894,
+    "use_myc": true,
+    "selected": "Linear SVM + review cues / Word + char TF-IDF",
+    "seed": 42,
+    "test_metrics": {
+      "accuracy": 0.9056668970283345,
+      "precision_macro": 0.667234469295695,
+      "recall_macro": 0.6294944313037719,
+      "f1_macro": 0.6395300938020513
+    },
+    "without_emoji": {
+      "accuracy": 0.7612301313061507,
+      "precision_macro": 0.5160612932041504,
+      "recall_macro": 0.5524549022877921,
+      "f1_macro": 0.5295876773771042
+    }
+  },
+  "comparison": [
+    {
+      "model": "Linear SVM + review cues",
+      "representation": "Word + char TF-IDF",
+      "validation_f1_macro": "0.632191908779099",
+      "accuracy": "0.9056668970283345",
+      "precision_macro": "0.667234469295695",
+      "recall_macro": "0.6294944313037719",
+      "f1_macro": "0.6395300938020513",
+      "selected": "True"
+    },
+    {
+      "model": "Weighted Multinomial Naïve Bayes",
+      "representation": "BoW",
+      "validation_f1_macro": "0.4820578640036199",
+      "accuracy": "0.7408431237042156",
+      "precision_macro": "0.4702227030305945",
+      "recall_macro": "0.4861238707141134",
+      "f1_macro": "0.4745057967265468",
+      "selected": "False"
+    },
+    {
+      "model": "Weighted Multinomial Naïve Bayes",
+      "representation": "TF-IDF",
+      "validation_f1_macro": "0.45415774266220427",
+      "accuracy": "0.7653766413268832",
+      "precision_macro": "0.48561318976208423",
+      "recall_macro": "0.46342420820723174",
+      "f1_macro": "0.4713104742799852",
+      "selected": "False"
+    },
+    {
+      "model": "Multinomial Naïve Bayes",
+      "representation": "BoW",
+      "validation_f1_macro": "0.43174820586214063",
+      "accuracy": "0.7522460262612302",
+      "precision_macro": "0.4548940181557251",
+      "recall_macro": "0.42737241443070995",
+      "f1_macro": "0.4334363632449019",
+      "selected": "False"
+    },
+    {
+      "model": "KNN",
+      "representation": "TF-IDF + characters",
+      "validation_f1_macro": "0.41882579782681273",
+      "accuracy": "0.7474084312370421",
+      "precision_macro": "0.4690680295567733",
+      "recall_macro": "0.41173148734281256",
+      "f1_macro": "0.4165690791289357",
+      "selected": "False"
+    },
+    {
+      "model": "KNN",
+      "representation": "TF-IDF",
+      "validation_f1_macro": "0.4150614057080714",
+      "accuracy": "0.7301313061506566",
+      "precision_macro": "0.44757378683259086",
+      "recall_macro": "0.40007968089386065",
+      "f1_macro": "0.40343035517989856",
+      "selected": "False"
+    },
+    {
+      "model": "KNN",
+      "representation": "TF-IDF + light stemming",
+      "validation_f1_macro": "0.4091741568465702",
+      "accuracy": "0.7318590186592951",
+      "precision_macro": "0.4902492240104539",
+      "recall_macro": "0.4010201804466394",
+      "f1_macro": "0.40592172184504843",
+      "selected": "False"
+    },
+    {
+      "model": "KNN",
+      "representation": "Word2Vec",
+      "validation_f1_macro": "0.3996641677548959",
+      "accuracy": "0.7173462335867312",
+      "precision_macro": "0.45155474202705004",
+      "recall_macro": "0.3902427417958467",
+      "f1_macro": "0.39097800679304673",
+      "selected": "False"
+    },
+    {
+      "model": "Multinomial Naïve Bayes",
+      "representation": "TF-IDF + characters",
+      "validation_f1_macro": "0.393682825798444",
+      "accuracy": "0.7546648237733241",
+      "precision_macro": "0.5026165123512911",
+      "recall_macro": "0.40251786344420315",
+      "f1_macro": "0.39742340697283185",
+      "selected": "False"
+    },
+    {
+      "model": "Multinomial Naïve Bayes",
+      "representation": "TF-IDF",
+      "validation_f1_macro": "0.3921603262525441",
+      "accuracy": "0.763303386316517",
+      "precision_macro": "0.38354661863332584",
+      "recall_macro": "0.4014691550856395",
+      "f1_macro": "0.3909796444810515",
+      "selected": "False"
+    },
+    {
+      "model": "Multinomial Naïve Bayes",
+      "representation": "TF-IDF + light stemming",
+      "validation_f1_macro": "0.3862000477566515",
+      "accuracy": "0.7449896337249482",
+      "precision_macro": "0.37269150165283627",
+      "recall_macro": "0.39239189928845103",
+      "f1_macro": "0.3819360265603334",
+      "selected": "False"
+    },
+    {
+      "model": "KNN",
+      "representation": "BoW",
+      "validation_f1_macro": "0.3834776521264738",
+      "accuracy": "0.6921216309606082",
+      "precision_macro": "0.4318182615664874",
+      "recall_macro": "0.3775757511453506",
+      "f1_macro": "0.37982339683041627",
+      "selected": "False"
+    },
+    {
+      "model": "Gaussian Naïve Bayes",
+      "representation": "Word2Vec",
+      "validation_f1_macro": "0.32459765126100804",
+      "accuracy": "0.4229440221147201",
+      "precision_macro": "0.3847423125604944",
+      "recall_macro": "0.4616163993600821",
+      "f1_macro": "0.31162139250860355",
+      "selected": "False"
+    },
+    {
+      "model": "Majority baseline",
+      "representation": "BoW",
+      "validation_f1_macro": "0.16562644475265834",
+      "accuracy": "0.4958534899792674",
+      "precision_macro": "0.12396337249481686",
+      "recall_macro": "0.25",
+      "f1_macro": "0.16574266574266575",
+      "selected": "False"
+    }
+  ],
+  "selected": {
+    "model": "Linear SVM + review cues",
+    "representation": "Word + char TF-IDF",
+    "validation_f1_macro": "0.632191908779099",
+    "accuracy": "0.9056668970283345",
+    "precision_macro": "0.667234469295695",
+    "recall_macro": "0.6294944313037719",
+    "f1_macro": "0.6395300938020513",
+    "selected": "True"
+  },
+  "baseline": {
+    "model": "Majority baseline",
+    "representation": "BoW",
+    "validation_f1_macro": "0.16562644475265834",
+    "accuracy": "0.4958534899792674",
+    "precision_macro": "0.12396337249481686",
+    "recall_macro": "0.25",
+    "f1_macro": "0.16574266574266575",
+    "selected": "False"
+  },
+  "mixed_correct": 3,
+  "mixed_total": 20,
+  "clusters": [
+    {
+      "algorithm": "K-means",
+      "k": "10",
+      "silhouette": "0.11846860298758229",
+      "selected_k": "True"
+    },
+    {
+      "algorithm": "CAH (Ward)",
+      "k": "10",
+      "silhouette": "0.0881798829281801",
+      "selected_k": "True"
+    }
+  ],
+  "llm": [
+    {
+      "method": "Classical",
+      "prompt_variant": "",
+      "temperature": "",
+      "n": "24",
+      "coverage": "1.0",
+      "accuracy": "0.8333333333333334",
+      "precision_macro": "0.6625",
+      "recall_macro": "0.6666666666666666",
+      "f1_macro": "0.6511278195488722"
+    },
+    {
+      "method": "LLM only",
+      "prompt_variant": "definitions",
+      "temperature": "0.1",
+      "n": "24",
+      "coverage": "1.0",
+      "accuracy": "0.2916666666666667",
+      "precision_macro": "0.35795454545454547",
+      "recall_macro": "0.3611111111111111",
+      "f1_macro": "0.2928571428571428"
+    },
+    {
+      "method": "Hybrid",
+      "prompt_variant": "definitions",
+      "temperature": "0.1",
+      "n": "24",
+      "coverage": "1.0",
+      "accuracy": "0.8333333333333334",
+      "precision_macro": "0.9045454545454545",
+      "recall_macro": "0.7222222222222222",
+      "f1_macro": "0.7605263157894737"
+    },
+    {
+      "method": "LLM only",
+      "prompt_variant": "definitions",
+      "temperature": "0.6",
+      "n": "24",
+      "coverage": "1.0",
+      "accuracy": "0.25",
+      "precision_macro": "0.325",
+      "recall_macro": "0.2777777777777778",
+      "f1_macro": "0.25096153846153846"
+    },
+    {
+      "method": "LLM only",
+      "prompt_variant": "direct",
+      "temperature": "0.1",
+      "n": "24",
+      "coverage": "1.0",
+      "accuracy": "0.3333333333333333",
+      "precision_macro": "0.3948412698412699",
+      "recall_macro": "0.3333333333333333",
+      "f1_macro": "0.24202898550724639"
+    },
+    {
+      "method": "LLM only",
+      "prompt_variant": "direct",
+      "temperature": "0.6",
+      "n": "24",
+      "coverage": "1.0",
+      "accuracy": "0.3333333333333333",
+      "precision_macro": "0.3948412698412699",
+      "recall_macro": "0.3333333333333333",
+      "f1_macro": "0.24202898550724639"
+    }
+  ],
+  "agents": [
+    {
+      "mode": "agent",
+      "task_success": "1.0",
+      "valid_evidence_ids": "1.0",
+      "label_accuracy": "0.7666666666666666",
+      "correct_tool_choice": "1.0",
+      "elapsed_seconds": "24.966"
+    },
+    {
+      "mode": "no_agent",
+      "task_success": "1.0",
+      "valid_evidence_ids": "1.0",
+      "label_accuracy": "0.5",
+      "correct_tool_choice": "",
+      "elapsed_seconds": "11.094"
+    }
+  ],
+  "dashboard": {
+    "batches": 5,
+    "predictions": 30,
+    "corrected": 3,
+    "correction_rate": 0.1,
+    "distribution": [
+      {
+        "sentiment": "mixed",
+        "count": 3
+      },
+      {
+        "sentiment": "negative",
+        "count": 6
+      },
+      {
+        "sentiment": "neutral",
+        "count": 6
+      },
+      {
+        "sentiment": "positive",
+        "count": 15
+      }
+    ],
+    "usage": [
+      {
+        "feature": "agent",
+        "name": "agent_step",
+        "count": 16
+      },
+      {
+        "feature": "analysis",
+        "name": "analysis_submit",
+        "count": 5
+      },
+      {
+        "feature": "agent",
+        "name": "agent_rating",
+        "count": 4
+      },
+      {
+        "feature": "agent",
+        "name": "agent_start",
+        "count": 4
+      },
+      {
+        "feature": "agent",
+        "name": "agent_success",
+        "count": 4
+      },
+      {
+        "feature": "assistant",
+        "name": "assistant_query",
+        "count": 4
+      },
+      {
+        "feature": "analysis",
+        "name": "prediction_correction",
+        "count": 3
+      },
+      {
+        "feature": "dashboard",
+        "name": "page_view",
+        "count": 3
+      },
+      {
+        "feature": "agent",
+        "name": "page_view",
+        "count": 2
+      },
+      {
+        "feature": "analysis",
+        "name": "page_view",
+        "count": 2
+      },
+      {
+        "feature": "models",
+        "name": "page_view",
+        "count": 2
+      }
+    ],
+    "recent": [
+      {
+        "created_at": "2026-12-22T12:00:33+00:00",
+        "name": "page_view",
+        "feature": "models",
+        "step": null,
+        "status": null,
+        "value": null
+      },
+      {
+        "created_at": "2026-12-22T12:00:31+00:00",
+        "name": "page_view",
+        "feature": "dashboard",
+        "step": null,
+        "status": null,
+        "value": null
+      },
+      {
+        "created_at": "2026-12-22T12:00:30+00:00",
+        "name": "page_view",
+        "feature": "agent",
+        "step": null,
+        "status": null,
+        "value": null
+      },
+      {
+        "created_at": "2026-12-22T12:00:30+00:00",
+        "name": "prediction_correction",
+        "feature": "analysis",
+        "step": null,
+        "status": null,
+        "value": null
+      },
+      {
+        "created_at": "2026-12-22T12:00:29+00:00",
+        "name": "page_view",
+        "feature": "analysis",
+        "step": null,
+        "status": null,
+        "value": null
+      },
+      {
+        "created_at": "2026-12-22T12:00:27+00:00",
+        "name": "assistant_query",
+        "feature": "assistant",
+        "step": null,
+        "status": null,
+        "value": null
+      },
+      {
+        "created_at": "2026-12-22T12:00:25+00:00",
+        "name": "agent_rating",
+        "feature": "agent",
+        "step": null,
+        "status": null,
+        "value": 5.0
+      },
+      {
+        "created_at": "2026-12-22T12:00:25+00:00",
+        "name": "agent_success",
+        "feature": "agent",
+        "step": null,
+        "status": null,
+        "value": 9.81565409999996
+      },
+      {
+        "created_at": "2026-12-22T12:00:25+00:00",
+        "name": "agent_step",
+        "feature": "agent",
+        "step": "verification",
+        "status": "success",
+        "value": 0.0
+      },
+      {
+        "created_at": "2026-12-22T12:00:17+00:00",
+        "name": "agent_step",
+        "feature": "agent",
+        "step": "group_themes",
+        "status": "success",
+        "value": 0.33
+      },
+      {
+        "created_at": "2026-12-22T12:00:17+00:00",
+        "name": "agent_step",
+        "feature": "agent",
+        "step": "classify_sentiments",
+        "status": "success",
+        "value": 4.86
+      },
+      {
+        "created_at": "2026-12-22T12:00:15+00:00",
+        "name": "agent_step",
+        "feature": "agent",
+        "step": "planning",
+        "status": "started",
+        "value": 0.0
+      },
+      {
+        "created_at": "2026-12-22T12:00:15+00:00",
+        "name": "agent_start",
+        "feature": "agent",
+        "step": null,
+        "status": null,
+        "value": null
+      },
+      {
+        "created_at": "2026-12-22T12:00:14+00:00",
+        "name": "analysis_submit",
+        "feature": "analysis",
+        "step": null,
+        "status": null,
+        "value": 6.0
+      },
+      {
+        "created_at": "2026-12-22T11:58:34+00:00",
+        "name": "assistant_query",
+        "feature": "assistant",
+        "step": null,
+        "status": null,
+        "value": null
+      },
+      {
+        "created_at": "2026-12-22T11:58:33+00:00",
+        "name": "agent_rating",
+        "feature": "agent",
+        "step": null,
+        "status": null,
+        "value": 5.0
+      },
+      {
+        "created_at": "2026-12-22T11:58:32+00:00",
+        "name": "agent_success",
+        "feature": "agent",
+        "step": null,
+        "status": null,
+        "value": 27.91425509999999
+      },
+      {
+        "created_at": "2026-12-22T11:58:32+00:00",
+        "name": "agent_step",
+        "feature": "agent",
+        "step": "verification",
+        "status": "success",
+        "value": 0.0
+      },
+      {
+        "created_at": "2026-12-22T11:58:11+00:00",
+        "name": "agent_step",
+        "feature": "agent",
+        "step": "group_themes",
+        "status": "success",
+        "value": 0.37
+      },
+      {
+        "created_at": "2026-12-22T11:58:11+00:00",
+        "name": "agent_step",
+        "feature": "agent",
+        "step": "classify_sentiments",
+        "status": "success",
+        "value": 8.13
+      },
+      {
+        "created_at": "2026-12-22T11:58:05+00:00",
+        "name": "agent_step",
+        "feature": "agent",
+        "step": "planning",
+        "status": "started",
+        "value": 0.0
+      },
+      {
+        "created_at": "2026-12-22T11:58:04+00:00",
+        "name": "agent_start",
+        "feature": "agent",
+        "step": null,
+        "status": null,
+        "value": null
+      },
+      {
+        "created_at": "2026-12-22T11:58:03+00:00",
+        "name": "analysis_submit",
+        "feature": "analysis",
+        "step": null,
+        "status": null,
+        "value": 6.0
+      },
+      {
+        "created_at": "2026-12-21T23:12:59+00:00",
+        "name": "assistant_query",
+        "feature": "assistant",
+        "step": null,
+        "status": null,
+        "value": null
+      },
+      {
+        "created_at": "2026-12-21T23:12:58+00:00",
+        "name": "agent_rating",
+        "feature": "agent",
+        "step": null,
+        "status": null,
+        "value": 5.0
+      },
+      {
+        "created_at": "2026-12-21T23:12:57+00:00",
+        "name": "agent_success",
+        "feature": "agent",
+        "step": null,
+        "status": null,
+        "value": 53.557481499999994
+      },
+      {
+        "created_at": "2026-12-21T23:12:57+00:00",
+        "name": "agent_step",
+        "feature": "agent",
+        "step": "verification",
+        "status": "success",
+        "value": 0.0
+      },
+      {
+        "created_at": "2026-12-21T23:12:39+00:00",
+        "name": "agent_step",
+        "feature": "agent",
+        "step": "group_themes",
+        "status": "success",
+        "value": 0.54
+      },
+      {
+        "created_at": "2026-12-21T23:12:17+00:00",
+        "name": "agent_step",
+        "feature": "agent",
+        "step": "classify_sentiments",
+        "status": "success",
+        "value": 6.46
+      },
+      {
+        "created_at": "2026-12-21T23:12:03+00:00",
+        "name": "agent_step",
+        "feature": "agent",
+        "step": "planning",
+        "status": "started",
+        "value": 0.0
+      },
+      {
+        "created_at": "2026-12-21T23:12:03+00:00",
+        "name": "agent_start",
+        "feature": "agent",
+        "step": null,
+        "status": null,
+        "value": null
+      },
+      {
+        "created_at": "2026-12-21T23:12:02+00:00",
+        "name": "analysis_submit",
+        "feature": "analysis",
+        "step": null,
+        "status": null,
+        "value": 6.0
+      },
+      {
+        "created_at": "2026-12-21T16:32:15+00:00",
+        "name": "page_view",
+        "feature": "dashboard",
+        "step": null,
+        "status": null,
+        "value": null
+      },
+      {
+        "created_at": "2026-12-21T16:32:15+00:00",
+        "name": "prediction_correction",
+        "feature": "analysis",
+        "step": null,
+        "status": null,
+        "value": null
+      },
+      {
+        "created_at": "2026-12-21T16:32:14+00:00",
+        "name": "page_view",
+        "feature": "analysis",
+        "step": null,
+        "status": null,
+        "value": null
+      },
+      {
+        "created_at": "2026-12-21T16:32:11+00:00",
+        "name": "assistant_query",
+        "feature": "assistant",
+        "step": null,
+        "status": null,
+        "value": null
+      },
+      {
+        "created_at": "2026-12-21T16:32:10+00:00",
+        "name": "agent_rating",
+        "feature": "agent",
+        "step": null,
+        "status": null,
+        "value": 5.0
+      },
+      {
+        "created_at": "2026-12-21T16:32:09+00:00",
+        "name": "agent_success",
+        "feature": "agent",
+        "step": null,
+        "status": null,
+        "value": 36.634081700000024
+      },
+      {
+        "created_at": "2026-12-21T16:32:09+00:00",
+        "name": "agent_step",
+        "feature": "agent",
+        "step": "verification",
+        "status": "success",
+        "value": 0.0
+      },
+      {
+        "created_at": "2026-12-21T16:31:52+00:00",
+        "name": "agent_step",
+        "feature": "agent",
+        "step": "group_themes",
+        "status": "success",
+        "value": 32.46
+      },
+      {
+        "created_at": "2026-12-21T16:31:41+00:00",
+        "name": "agent_step",
+        "feature": "agent",
+        "step": "classify_sentiments",
+        "status": "success",
+        "value": 2.72
+      },
+      {
+        "created_at": "2026-12-21T16:31:32+00:00",
+        "name": "agent_step",
+        "feature": "agent",
+        "step": "planning",
+        "status": "started",
+        "value": 0.0
+      },
+      {
+        "created_at": "2026-12-21T16:31:32+00:00",
+        "name": "agent_start",
+        "feature": "agent",
+        "step": null,
+        "status": null,
+        "value": null
+      },
+      {
+        "created_at": "2026-12-21T16:31:32+00:00",
+        "name": "page_view",
+        "feature": "agent",
+        "step": null,
+        "status": null,
+        "value": null
+      },
+      {
+        "created_at": "2026-12-21T16:31:31+00:00",
+        "name": "analysis_submit",
+        "feature": "analysis",
+        "step": null,
+        "status": null,
+        "value": 6.0
+      },
+      {
+        "created_at": "2026-12-21T14:58:25+00:00",
+        "name": "page_view",
+        "feature": "models",
+        "step": null,
+        "status": null,
+        "value": null
+      },
+      {
+        "created_at": "2026-12-21T14:58:24+00:00",
+        "name": "page_view",
+        "feature": "dashboard",
+        "step": null,
+        "status": null,
+        "value": null
+      },
+      {
+        "created_at": "2026-12-21T14:58:24+00:00",
+        "name": "prediction_correction",
+        "feature": "analysis",
+        "step": null,
+        "status": null,
+        "value": null
+      },
+      {
+        "created_at": "2026-12-21T14:58:23+00:00",
+        "name": "analysis_submit",
+        "feature": "analysis",
+        "step": null,
+        "status": null,
+        "value": 6.0
+      }
+    ]
+  }
+}

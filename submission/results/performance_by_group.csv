@@ -1,0 +1,6 @@
+group_type,group,support,classes,accuracy,f1_macro
+source,MAC,544,"mixed, negative, neutral, positive",0.6176470588235294,0.4827194041867955
+source,MYC,2350,"negative, positive",0.9723404255319149,0.9740114749853497
+script,Arabic,2208,"mixed, negative, neutral, positive",0.8840579710144928,0.6320524966812785
+script,Arabic + Latin,73,"negative, positive",0.958904109589041,0.9475197699496765
+script,Latin,613,"negative, positive",0.9771615008156607,0.9744710977844411
