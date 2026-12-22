@@ -1,6 +1,117 @@
-# Moroccan Darija Sentiment Analysis — Text Mining Project
+# Darija Sentiment Intelligence
 
-A university Text-Mining project applying classic NLP techniques to Moroccan
+**Group 8 · MODNIBI MOUAD and MOHAMED ELKHANFAF · FST Marrakech**
+
+The application analyzes batches of Moroccan Darija reviews. It predicts four
+sentiments, groups themes, produces an Ollama opinion report with source IDs,
+answers questions from the active batch, and tracks anonymous usage and
+corrections in SQLite.
+
+## Run the Group 8 project
+
+On Windows, double-click **Lancer.cmd** from the project root. The launcher
+uses the existing environment or creates one with Python 3.12 (py or uv).
+The first run downloads MYC and trains the models. Install Ollama for local
+generation. The launcher starts it and downloads Qwen if needed.
+If Ollama is unavailable, classification, theme counts and review search
+still work. The first setup requires an internet connection.
+
+Open **Agent et assistant** and choose **Analyser les 6 exemples** or submit
+your own anonymized reviews. **Lancer l’agent Ollama** generates a report.
+Use **Poser une question** to search across Arabic, Arabizi and French,
+including “Que disent les avis sur le prix ?”. Refreshing the browser
+starts a fresh session. The SQLite database does not save review text.
+
+### Manual setup
+
+Use Python 3.12 for one environment that supports both Gensim and the app.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m src.datasets --download-myc
+.\.venv\Scripts\python.exe -m src.experiment
+.\.venv\Scripts\python.exe -m src.themes
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+Open the app at http://127.0.0.1:8501. The classical analysis and analytics
+run locally with the model saved by `src.experiment`. For the assistant and
+agent, start Ollama on loopback and pull the tool-capable model.
+
+```powershell
+ollama pull qwen3:1.7b
+# Or start the workspace-local runtime and pull the same model
+powershell -ExecutionPolicy Bypass -File scripts/ollama-local.ps1
+```
+
+The local helper uses `.ollama/runtime/ollama.exe` when present, or the installed
+Ollama CLI. `DARIJA_OLLAMA_MODEL` and `DARIJA_OLLAMA_PORT` configure the app's
+model tag and loopback port. If using a nondefault port, pass the same port to
+the server helper with `-Port`. The model and training artifacts should be
+generated locally. The app does not accept uploaded model files.
+
+## Reproduce the experiments and submission
+
+```powershell
+.\.venv\Scripts\python.exe -m src.evaluate_agent
+.\.venv\Scripts\python.exe scripts/build_notebooks.py
+.\.venv\Scripts\python.exe scripts/build_submission.py
+```
+
+- `src.experiment` compares BoW, TF-IDF, character n-grams, light stemming,
+  and Word2Vec with Naïve Bayes, KNN and a linear SVM with review cues. It writes validation and held-out
+  metrics, confusion matrices, script-level metrics and the selected model.
+- `src.themes` compares K-means and Ward CAH using a shared training sample.
+- `src.evaluate_agent` runs ten fictional scenarios with and without tools, two
+  scope checks, and a shared held-out comparison of classical, LLM and hybrid
+  classification. The evaluation includes two prompt variants and temperatures.
+- `notebooks/` holds the executed, commented notebooks. `submission/` holds
+  the article draft, literature extraction grid, verified experiment outputs
+  and defense materials. The literature selection, evidence extraction and
+  comparative synthesis are the group's work.
+
+Open [the PDF article draft](submission/article_draft.pdf),
+[the PowerPoint](submission/Soutenance_Groupe_8.pptx), or
+[the demo walkthrough](submission/demo.md). Use
+[`article_source.md`](submission/article_source.md) to edit the article and run
+`scripts/build_submission.py` to regenerate the draft with measured results.
+Print the resulting HTML in A4 format for a new PDF.
+
+The training corpus uses **dialectal MAC** and the public **MYC** raw export.
+MYC adds real Latin-script and mixed-script opinions but provides two labels.
+MAC provides the additional neutral and mixed labels. The MYC download is
+pinned and remains in the local, ignored `data/external/` directory.
+[MAC source](https://github.com/LeMGarouani/MAC)
+[MYC source](https://github.com/MouadJb/MYC).
+
+### Interpreting the benchmark
+
+On the same 2,894 held-out comments, accuracy increased from 74.1% to 90.6%
+and four-class macro F1 from 0.475 to 0.640. With emoji removed from these
+inputs, accuracy is 76.1% and macro F1 is 0.530. Only 3 of 20 mixed comments
+were recognized. These are corpus results. Product reviews still require
+independent evaluation. The ten fictional scenarios are regression examples
+known during development. Their scores cannot estimate real-world accuracy.
+
+The linear SVM uses character and word TF-IDF plus writing-style features.
+Separate views are trained with and without emoji. Plain text uses the
+second view with validation-tuned offsets for rare classes. On short plain
+reviews a bilingual lexicon can override the model when it detects clear
+sentiment, negation or a factual statement. The method is shown for each
+prediction. The agent uses any user corrections, and changing one clears
+the old report. A review can mention multiple topics. Unknown topics are
+grouped by TF-IDF and K-means when enough distinct comments remain.
+
+The benchmark reports outcomes by source and script. Script groups differ in
+class coverage. The agent benchmark measures a structured task contract,
+reference IDs and label accuracy. The generated opinions require human review
+for semantic fidelity. The dashboard distinguishes demo submissions from live
+submissions and stores labels and event metadata in `data/analytics/`.
+
+## Historical MAC-only exploration
+
+A separate exploratory pipeline applies classic NLP techniques to Moroccan
 Arabic (Darija) tweets: corpus organization, preprocessing, Bag of Words,
 TF-IDF, cosine similarity, and Word2Vec, with analysis and visualization.
 
