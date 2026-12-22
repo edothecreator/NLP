@@ -9,6 +9,7 @@ import pandas as pd
 import streamlit as st
 
 from src.analytics import Analytics
+from src.config import PROJECT_ROOT
 from src.datasets import LABELS
 from src.experiment import MODEL_PATH, OUTPUT, load_model
 from src.opinion_agent import (
@@ -347,10 +348,12 @@ def show_dashboard(db):
 def show_models():
     st.title("Résultats des modèles")
     st.write("Évaluation sur le corpus annoté des expériences. Les événements d’usage figurent dans le tableau de bord.")
-    if not (OUTPUT / "model_comparison.csv").exists():
-        st.info("Exécutez python -m src.experiment pour produire les résultats.")
-        return
-    study = json.loads((OUTPUT / "experiment.json").read_text(encoding="utf-8"))
+    archive = PROJECT_ROOT / "submission"
+    results = OUTPUT if (OUTPUT / "experiment.json").is_file() else archive / "results"
+    figures = OUTPUT if results == OUTPUT else archive / "figures"
+    if results != OUTPUT:
+        st.caption("Résultats de la soutenance. Lancez Lancer.cmd pour entraîner votre modèle local.")
+    study = json.loads((results / "experiment.json").read_text(encoding="utf-8"))
     st.subheader("Classification et représentations")
     st.text(study["selected"])
     first, second, third = st.columns(3)
@@ -360,24 +363,32 @@ def show_models():
     if "without_emoji" in study:
         st.info(f"Sur les mêmes avis sans emoji, l’exactitude passe à {study['without_emoji']['accuracy']:.1%}. "
                 "Les avis mitigés sont rares. Vérifiez les prédictions avant diffusion.")
-    st.dataframe(pd.read_csv(OUTPUT / "model_comparison.csv").round(3), hide_index=True, width="stretch")
-    st.image(str(OUTPUT / "selected_confusion_matrix.png"), width=520)
+    st.dataframe(pd.read_csv(results / "model_comparison.csv").round(3), hide_index=True, width="stretch")
+    st.image(str(figures / "selected_confusion_matrix.png"), width=520)
     st.subheader("Performance selon l’alphabet et la source")
-    st.dataframe(pd.read_csv(OUTPUT / "performance_by_group.csv").round(3), hide_index=True, width="stretch")
-    cluster_comparison = OUTPUT / "cluster_comparison.csv"
+    st.dataframe(pd.read_csv(results / "performance_by_group.csv").round(3), hide_index=True, width="stretch")
+    cluster_comparison = results / "cluster_comparison.csv"
     if cluster_comparison.is_file():
         st.subheader("Regroupement thématique")
         st.dataframe(pd.read_csv(cluster_comparison).round(3), hide_index=True, width="stretch")
-        st.image(str(OUTPUT / "theme_clusters.png"))
-    benchmark = OUTPUT / "llm_model_comparison.csv"
+        st.image(str(figures / "theme_clusters.png"))
+    def benchmark_file(filename):
+        return OUTPUT / filename if (OUTPUT / filename).is_file() else archive / "results" / filename
+
+    benchmark = benchmark_file("llm_model_comparison.csv")
     if benchmark.is_file():
         st.subheader("Classique, LLM et hybride sur le même sous-échantillon")
+        if benchmark.parent != OUTPUT:
+            st.caption("Comparaison archivée du Groupe 8")
         st.dataframe(pd.read_csv(benchmark).round(3), hide_index=True, width="stretch")
-    if (OUTPUT / "agent_summary.csv").is_file():
+    summary = benchmark_file("agent_summary.csv")
+    if summary.is_file():
         st.subheader("Agent sur dix scénarios fictifs")
+        if summary.parent != OUTPUT:
+            st.caption("Évaluation archivée du Groupe 8")
         st.caption("La réussite technique mesure les références, la couverture et les appels d’outils. "
                    "La colonne label_accuracy mesure les sentiments corrects.")
-        st.dataframe(pd.read_csv(OUTPUT / "agent_summary.csv").round(3), hide_index=True, width="stretch")
+        st.dataframe(pd.read_csv(summary).round(3), hide_index=True, width="stretch")
 
 
 def main():
