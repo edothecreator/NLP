@@ -34,7 +34,7 @@ if (-not (Test-Path -LiteralPath "results\group8\cluster_comparison.csv")) {
     Invoke-ProjectPython -m src.themes
 }
 $Port = if ($env:DARIJA_OLLAMA_PORT) { [int]$env:DARIJA_OLLAMA_PORT } else { 11434 }
-$Model = if ($env:DARIJA_OLLAMA_MODEL) { $env:DARIJA_OLLAMA_MODEL } else { "qwen2.5:1.5b" }
+$Model = if ($env:DARIJA_OLLAMA_MODEL) { $env:DARIJA_OLLAMA_MODEL } else { (Get-Content -LiteralPath "src\ollama_model.txt" -First 1).Trim() }
 if ((Test-Path -LiteralPath ".ollama\runtime\ollama.exe") -or (Get-Command ollama -ErrorAction SilentlyContinue)) {
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\ollama-local.ps1" -Port $Port -Model $Model
     if ($LASTEXITCODE -ne 0) { Write-Warning "Ollama indisponible. Mode local sans generation." }

@@ -26,6 +26,9 @@ FIGURES_DIR = RESULTS_DIR / "figures"     # all Phase 7 charts
 # Manifest mapping every exported document to its class
 MANIFEST = CORPUS_DIR / "manifest.csv"
 
+# Default local Ollama model: single source of truth shared with the PowerShell launchers
+DEFAULT_OLLAMA_MODEL = (PROJECT_ROOT / "src" / "ollama_model.txt").read_text(encoding="utf-8").strip()
+
 # ---------------------------------------------------------------------------
 # Dataset schema (confirmed during Phase 1 inspection)
 # ---------------------------------------------------------------------------

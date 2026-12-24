@@ -4,12 +4,15 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
+import os
+from pathlib import Path
 import sqlite3
 from uuid import uuid4
 
 from src.config import DATA_DIR
 
-DATABASE = DATA_DIR / "analytics" / "usage.sqlite3"
+DATABASE = (Path(os.environ["DARIJA_ANALYTICS_DB"]) if os.environ.get("DARIJA_ANALYTICS_DB")
+            else DATA_DIR / "analytics" / "usage.sqlite3")
 DEMO_CAPTURE = DATA_DIR / "analytics" / "demo_capture.sqlite3"
 EVENTS = {
     "page_view", "analysis_submit", "agent_start", "agent_step", "agent_success", "agent_error",

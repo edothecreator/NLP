@@ -1,4 +1,7 @@
-param([string]$Model = "qwen2.5:1.5b", [int]$Port = 11434)
+param([string]$Model = "", [int]$Port = 11434)
+if (-not $Model) {
+    $Model = (Get-Content -LiteralPath (Join-Path $PSScriptRoot "..\src\ollama_model.txt") -First 1).Trim()
+}
 
 $ErrorActionPreference = "Stop"
 $ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path

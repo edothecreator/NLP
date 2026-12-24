@@ -14,13 +14,14 @@ from urllib.request import Request, urlopen
 from sklearn.metrics.pairwise import cosine_similarity
 
 from src import prompts
+from src.config import DEFAULT_OLLAMA_MODEL
 from src.datasets import LABELS
 from src.experiment import predict
 from src.preprocessing import preprocess
 from src.review_language import search_text
 from src.themes import cluster_batch, vectorize
 
-OLLAMA_MODEL = os.environ.get("DARIJA_OLLAMA_MODEL", "qwen2.5:1.5b")
+OLLAMA_MODEL = os.environ.get("DARIJA_OLLAMA_MODEL", DEFAULT_OLLAMA_MODEL)
 MAX_COMMENTS = 30
 MAX_COMMENT_LENGTH = 400
 REDACTIONS = (
