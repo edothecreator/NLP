@@ -110,6 +110,11 @@ FR_WORDS = {"le", "la", "les", "des", "du", "de", "est", "sont", "et", "avec", "
             "cette", "mais", "pas", "très", "au", "aux", "avis", "clients", "en", "dans", "sur", "par", "qui",
             "que", "ne", "se", "il", "ils", "elle", "elles", "l", "d", "plus", "leur", "leurs", "son", "sa",
             "ses", "à", "ou", "on", "été", "client"}
+FRENCH_FIELD_WORDS = 5
+# Deterministic French wording of the sentiment labels, in report order.
+LABEL_FR = {"negative": ("négatif", "négatifs"), "positive": ("positif", "positifs"),
+            "mixed": ("mitigé", "mitigés"), "neutral": ("neutre", "neutres")}
+TEMPLATE_ANSWER = "Les avis pertinents pour cette question sont : {}. Consultez-les ci-dessous."
 QUOTED = re.compile(r"«[^»]*»|“[^”]*”|\"[^\"]*\"")
 CJK = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uff00-\uffef]")
 # Fragments of the revision messages below and the English field names they quote; a report that
@@ -296,6 +301,17 @@ def looks_french(text):
     return french >= 2 and french >= 0.15 * len(words) and french > sum(word in EN_WORDS for word in words)
 
 
+def french_fields(report):
+    """The whole report and every sentence-length field (summary, observation, recommendation) read as French."""
+    if not isinstance(report, dict) or not looks_french(report_text(report)):
+        return False
+    fields = [report.get("summary"), report.get("recommendation")]
+    fields += [row.get("observation") for row in report.get("findings") or [] if isinstance(row, dict)]
+    # Short fields such as "Garder le service actuel." carry too few function words to be judged alone.
+    return all(looks_french(field) for field in fields
+               if isinstance(field, str) and len(QUOTED.sub(" ", field).split()) >= FRENCH_FIELD_WORDS)
+
+
 def echoes_feedback(text):
     return bool(FEEDBACK_MARKERS.search(text))
 
@@ -320,13 +336,58 @@ def report_issues(report, sentiments):
     text = report_text(report)
     if echoes_feedback(text):
         issues.append("Le rapport reprend le texte de la consigne de révision au lieu de décrire les avis.")
-    if not looks_french(text):
+    if not french_fields(report):
         issues.append("Le rapport doit être rédigé en français (summary, observation, recommendation).")
     for index, finding in enumerate(report["findings"], 1):
         if wrong := conflicting_ids(finding, sentiments):
             issues.append(f"Le constat {index} ({finding['polarity']}) cite des avis de sentiment "
                           f"incompatible : {', '.join(wrong)}.")
     return issues
+
+
+def evidence_ids(report):
+    return {key for row in report.get("findings") or [] if isinstance(row, dict) for key in row.get("evidence") or []}
+
+
+def rewrite_french(report, data, call, reviews):
+    """Ask once for a French translation of the report; return it only if it keeps the same evidence."""
+    original = {key: report[key] for key in ("summary", "findings", "recommendation") if key in report}
+    payload = {"report": original, "sentiments": data["sentiments"], "themes": data["themes"]}
+    try:
+        rewritten = structured(prompts.REWRITE, payload, evidence_schema(REPORT_SCHEMA, reviews), call, limit=380)
+    except OllamaError:
+        return None
+    if not (valid_report(rewritten, reviews) and french_fields(rewritten)
+            and not echoes_feedback(report_text(rewritten))
+            and evidence_ids(rewritten) <= evidence_ids(report)
+            and not any(conflicting_ids(row, data["sentiments"]) for row in rewritten["findings"])):
+        return None
+    return rewritten
+
+
+def template_report(product, sentiments, themes):
+    """Deterministic French report built only from the tool outputs."""
+    counts = Counter(sentiments.values())
+    order = [label for label in LABEL_FR if counts[label]]
+    parts = [f"{counts[label]} {LABEL_FR[label][counts[label] > 1]}" for label in order]
+    findings = []
+    for label in order[:4]:
+        evidence = [key for key, value in sentiments.items() if value == label][:4]
+        terms = list(dict.fromkeys(term for theme in themes if set(theme.get("comment_ids", [])) & set(evidence)
+                                   for term in theme.get("terms", [])))[:4]
+        subject = (f"L’avis {LABEL_FR[label][0]} porte" if len(evidence) == 1
+                   else f"Les avis {LABEL_FR[label][1]} portent")
+        topic = (f"sur les thèmes suivants : {', '.join(f'« {term} »' for term in terms)}" if terms
+                 else "sur des points qui ne forment pas de thème commun dans le lot")
+        findings.append({"observation": f"{subject} {topic}.", "polarity": label, "evidence": evidence})
+    negative = [key for key, value in sentiments.items() if value == "negative"]
+    recommendation = (
+        f"Traiter en priorité les critiques des avis {', '.join(negative)} et vérifier si elles se répètent "
+        "dans les prochains lots." if negative else
+        "Maintenir les points appréciés par les clients et suivre l’évolution des avis dans les prochains lots."
+    )
+    return {"summary": f"Ce rapport porte sur {len(sentiments)} avis concernant « {product} » : {', '.join(parts)}.",
+            "findings": findings, "recommendation": recommendation}
 
 
 def run_agent(model, batch, *, call=chat, record=lambda *_: None, corrections=None):
@@ -389,17 +450,27 @@ def run_agent(model, batch, *, call=chat, record=lambda *_: None, corrections=No
         "sentiments": {key: row["label"] for key, row in results["classify_sentiments"]["predictions"].items()},
         "themes": results["group_themes"],
     }
+    def finish(report):
+        # Final language step: the model draft, else one rewrite, else the deterministic template.
+        draft, source = french_fields(report), "model"
+        if not draft:
+            report, source = rewrite_french(report, data, call, reviews), "rewrite"
+            if report is None:
+                report, source = template_report(batch["product"], data["sentiments"], data["themes"]), "template"
+        report.update(french_source=source, french_draft=draft)
+        return report, {"report": report, "trace": trace, **results["classify_sentiments"],
+                        "themes": results["group_themes"]}
+
     attempts = 3
     for attempt in range(attempts):
         report = structured(prompts.SYNTHESIS, data, evidence_schema(REPORT_SCHEMA, reviews), call, limit=380)
         if not valid_report(report, reviews):
             data["evidence_requirement"] = "For every finding, use only these exact IDs: " + ", ".join(reviews)
             continue
-        output = {"report": report, "trace": trace, **results["classify_sentiments"], "themes": results["group_themes"]}
         issues = report_issues(report, data["sentiments"])
         if not issues:
             record("verification", "success", 0)
-            return output
+            return finish(report)[1]
         if attempt < attempts - 1:
             if echoes_feedback(report_text(report)):
                 # The model copied the feedback into the report: resend only the other issues.
@@ -419,8 +490,10 @@ def run_agent(model, batch, *, call=chat, record=lambda *_: None, corrections=No
         if not findings:
             break
         report["findings"] = findings
+        report, output = finish(report)
+        # Recomputed on the final report, so a language warning disappears once the text is French.
         report["warnings"] = report_issues(report, data["sentiments"])
-        if removed:
+        if removed and report["french_source"] != "template":
             report["warnings"].append("Références retirées car leur sentiment contredit le constat : "
                                       + ", ".join(dict.fromkeys(removed)) + ".")
         record("verification", "warning", 0)
@@ -520,4 +593,28 @@ def answer_question(batch, question, *, call=chat):
     if check := check_answer(result["answer"], result["evidence"]):
         answer = INSUFFICIENT_ANSWER if check == "output_uninformative" else OUT_OF_SCOPE_ANSWER
         return {"answer": answer, "evidence": [], "refused": "output", "category": check}
-    return result
+    if looks_french(result["answer"]):
+        return {**result, "french_source": "model"}
+    if answer := rewrite_answer(result, call):
+        return {**result, "answer": answer, "french_source": "rewrite"}
+    answer = TEMPLATE_ANSWER.format(", ".join(result["evidence"])) if result["evidence"] else INSUFFICIENT_ANSWER
+    return {**result, "answer": answer, "french_source": "template"}
+
+
+def rewrite_answer(result, call):
+    """Ask once for a French translation of the answer; return it only if it passes the answer checks."""
+    evidence = result["evidence"]
+    items = {"type": "string", "enum": evidence} if evidence else {"type": "string"}
+    schema = {"type": "object", "properties": {
+        "answer": {"type": "string"}, "evidence": {"type": "array", "items": items, "maxItems": len(evidence)},
+    }, "required": ["answer", "evidence"]}
+    try:
+        rewritten = structured(prompts.REWRITE, {"answer": result["answer"], "evidence": evidence},
+                               schema, call, limit=400)
+    except OllamaError:
+        return None
+    answer = rewritten.get("answer") if isinstance(rewritten, dict) else None
+    if (not isinstance(answer, str) or not answer.strip() or not looks_french(answer)
+            or check_answer(answer, evidence)):
+        return None
+    return answer

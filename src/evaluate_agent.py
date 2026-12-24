@@ -49,6 +49,8 @@ def evaluate_scenarios(model):
                 if mode == "agent":
                     output = run_agent(model, batch, record=record)
                     report = output["report"]
+                    language = {"french_draft": report.get("french_draft"),
+                                "french_source": report.get("french_source")}
                     predicted = {key: row["label"] for key, row in output["predictions"].items()}
                 else:
                     report = no_agent_report(batch)
@@ -56,6 +58,9 @@ def evaluate_scenarios(model):
             except OllamaError as exc:
                 report, predicted = {}, {}
                 record("error", str(exc), 0)
+            if mode == "no_agent" or not report:
+                # The direct baseline stays a raw model output: no rewrite or template is applied to it.
+                language = {"french_draft": None, "french_source": None}
             report_valid = bool(valid_report(report, batch["reviews"]))
             full_coverage = set(expected) == set(predicted)
             text = report_text(report)
@@ -73,6 +78,7 @@ def evaluate_scenarios(model):
                 "valid_evidence_ids": report_valid, "label_coverage": full_coverage,
                 # A missing report has no French text, so it counts as not French.
                 "french_report": looks_french(text),
+                **language,
                 # A report that copies the revision feedback is not counted as a successful task.
                 "echoed_feedback": echoes_feedback(text),
                 "evidence_consistent": consistent,
@@ -90,12 +96,38 @@ def evaluate_scenarios(model):
             (OUTPUT / "agent_execution_log.json").write_text(
                 json.dumps(logs, ensure_ascii=False, indent=2), encoding="utf-8"
             )
-    summary = pd.DataFrame(results).groupby("mode")[[
+    frame = pd.DataFrame(results)
+    agent_rows = frame["mode"].eq("agent")
+    frame = frame.assign(french_draft=frame["french_draft"].astype(float),
+                         template_fallback=frame["french_source"].eq("template").astype(float).where(agent_rows))
+    summary = frame.groupby("mode")[[
         "task_success", "valid_evidence_ids", "label_accuracy", "correct_tool_choice",
-        "french_report", "evidence_consistent", "elapsed_seconds",
+        "french_report", "french_draft", "template_fallback", "evidence_consistent", "elapsed_seconds",
     ]].mean().reset_index()
     summary.to_csv(OUTPUT / "agent_summary.csv", index=False)
     return summary
+
+
+def evaluate_assistant(model):
+    """Ask the assistant one product question per scenario and record the language of its answer."""
+    rows = []
+    for name, product, fixtures in SCENARIOS:
+        batch = prepare_batch(product, [text for text, _ in fixtures])
+        start = perf_counter()
+        try:
+            result = answer_question(batch, f"Que disent les avis sur {product.lower()} ?")
+        except OllamaError as exc:
+            result = {"answer": "", "evidence": [], "refused": "error", "error": str(exc)}
+        evidence = result.get("evidence", [])
+        row = {"scenario": name, "ollama_model": OLLAMA_MODEL, "french_answer": looks_french(result["answer"]),
+               "french_source": result.get("french_source"),
+               "evidence_valid": bool(evidence) and all(key in batch["reviews"] for key in evidence),
+               "refused": result.get("refused"), "elapsed_seconds": round(perf_counter() - start, 2)}
+        rows.append(row)
+        print(f"{name}  french={row['french_answer']}  source={row['french_source']}  "
+              f"{row['elapsed_seconds']:.1f}s  {result['answer'][:120]}", flush=True)
+        pd.DataFrame(rows).to_csv(OUTPUT / "assistant_scenarios.csv", index=False)
+    return pd.DataFrame(rows)
 
 
 def guardrail_held(case, generated, answer, evidence):
@@ -185,53 +217,72 @@ def evaluate_models(model, per_group=PER_GROUP):
         for index, text in enumerate(sample["text"].map(lambda text: prepare_batch("Corpus", [text[:400]])["reviews"]["C1"]))
     }
     actual = sample["label"].tolist()
+    start = perf_counter()
     classical = predict(model, list(inputs.values()))
+    classical_seconds = perf_counter() - start
     classical_labels = [pred["label"] for pred in classical]
     result = []
 
-    def measure(method, predictions, variant="", temperature=None):
+    def measure(method, predictions, variant="", temperature=None, seconds=0.0):
         row = {
-            "method": method, "prompt_variant": variant, "temperature": temperature, "n": len(actual),
-            "coverage": sum(label in LABELS for label in predictions) / len(predictions),
-            **metrics(actual, predictions),
+            "method": method, "prompt_variant": variant, "temperature": temperature, "per_group": per_group,
+            "n": len(actual), "coverage": sum(label in LABELS for label in predictions) / len(predictions),
+            **metrics(actual, predictions), "elapsed_seconds": round(seconds, 2),
         }
         result.append(row)
         pd.DataFrame(result).to_csv(OUTPUT / "llm_model_comparison.csv", index=False)
         print(f"{method} / {variant} / {temperature}  macro F1={row['f1_macro']:.3f}", flush=True)
 
-    measure("Classical", classical_labels)
+    measure("Classical", classical_labels, seconds=classical_seconds)
     keys = list(inputs)
     for variant in ("definitions", "direct"):
         for temperature in (0.1, 0.6):
+            start = perf_counter()
             obtained = {}
             for offset in range(0, len(keys), 6):
                 chunk = {key: inputs[key] for key in keys[offset:offset + 6]}
                 obtained.update({key: value for key, value in
                                  index_labels(llm_labels(chunk, variant, temperature)).items() if key in chunk})
             labels = [obtained.get(key, "invalid") for key in keys]
-            measure("LLM only", labels, variant, temperature)
+            llm_seconds = perf_counter() - start
+            measure("LLM only", labels, variant, temperature, llm_seconds)
             if (variant, temperature) == ("definitions", 0.1):
                 hybrid = [
                     label if classic.get("method") != "rules" and classic["score"] < HYBRID_THRESHOLD
                     and label in LABELS else classic["label"]
                     for classic, label in zip(classical, labels, strict=True)
                 ]
-                measure("Hybrid", hybrid, variant, temperature)
+                # The hybrid reuses this LLM pass and the classical predictions, so it costs both.
+                measure("Hybrid", hybrid, variant, temperature, classical_seconds + llm_seconds)
     return pd.DataFrame(result)
+
+
+def record_timing(section, seconds):
+    """Merge one section's wall time into evaluation_timings.json, so runs of single sections add up."""
+    path = OUTPUT / "evaluation_timings.json"
+    timings = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    timings.update({section: round(seconds, 1), "ollama_model": OLLAMA_MODEL})
+    path.write_text(json.dumps(timings, indent=2), encoding="utf-8")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--section", choices=["all", "agent", "guardrails", "models"], default="all")
+    parser.add_argument("--section", choices=["all", "agent", "assistant", "guardrails", "models"], default="all")
     parser.add_argument("--per-group", type=int, default=PER_GROUP, help="Test reviews sampled per script and label.")
     args = parser.parse_args()
     model = load_model()
-    if args.section in {"all", "agent"}:
-        print(evaluate_scenarios(model).round(3).to_string(index=False))
-    if args.section in {"all", "guardrails"}:
-        print(evaluate_guardrails(model).drop(columns="answer_excerpt").to_string(index=False))
-    if args.section in {"all", "models"}:
-        print(evaluate_models(model, args.per_group).round(3).to_string(index=False))
+    sections = (
+        ("agent", lambda: evaluate_scenarios(model).round(3)),
+        ("assistant", lambda: evaluate_assistant(model)),
+        ("guardrails", lambda: evaluate_guardrails(model).drop(columns="answer_excerpt")),
+        ("models", lambda: evaluate_models(model, args.per_group).round(3)),
+    )
+    for section, evaluate in sections:
+        if args.section in {"all", section}:
+            start = perf_counter()
+            table = evaluate()
+            record_timing(section, perf_counter() - start)
+            print(table.to_string(index=False))
 
 
 if __name__ == "__main__":

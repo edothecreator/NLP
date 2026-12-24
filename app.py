@@ -296,6 +296,8 @@ def render_evidence(batch, keys, expanded=False):
 def show_report(db, output, batch_id, mode):
     report = output["report"]
     st.text(report["summary"])
+    if report.get("french_source") == "template":
+        st.caption("Rapport rédigé automatiquement à partir des outils : le modèle n’a pas produit un texte en français.")
     for warning in report.get("warnings", []):
         st.warning(warning)
     evidence = []

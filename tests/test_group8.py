@@ -13,8 +13,8 @@ import pandas as pd
 from src.analytics import Analytics
 from src.datasets import script_of
 from src.opinion_agent import (
-    ScopeError, answer_question, check_answer, echoes_feedback, looks_french, out_of_scope, parse_json, prepare_batch,
-    retrieve, run_agent, scope_check, structured,
+    ScopeError, answer_question, check_answer, echoes_feedback, french_fields, looks_french, out_of_scope, parse_json,
+    prepare_batch, retrieve, run_agent, scope_check, structured, template_report,
 )
 from src.preprocessing import preprocess
 from src.review_language import review_signal
@@ -285,6 +285,61 @@ class Group8Tests(unittest.TestCase):
         self.assertNotIn("consigne", seen[1]["revision_required"])
         self.assertEqual(result["report"]["findings"][0]["evidence"], ["C1"])
         self.assertNotIn("warnings", result["report"])
+
+    def test_template_report_is_french_and_cites_matching_labels(self):
+        sentiments = {"C1": "positive", "C2": "negative", "C3": "mixed", "C4": "positive", "C5": "neutral"}
+        themes = [{"theme_id": "prix", "terms": ["prix"], "comment_ids": ["C2", "C3"], "count": 2},
+                  {"theme_id": "T1", "terms": ["tawsil", "sr3"], "comment_ids": ["C1", "C4"], "count": 2}]
+        report = template_report("Boutique", sentiments, themes)
+        self.assertTrue(french_fields(report))
+        self.assertTrue(looks_french(report["summary"]))
+        self.assertEqual([row["polarity"] for row in report["findings"]], ["negative", "positive", "mixed", "neutral"])
+        for finding in report["findings"]:
+            with self.subTest(polarity=finding["polarity"]):
+                self.assertTrue(finding["evidence"])
+                self.assertTrue(all(sentiments[key] == finding["polarity"] for key in finding["evidence"]))
+        self.assertIn("C2", report["recommendation"])
+
+    english_report = {"summary": "The customers are very happy with the delivery and the service.", "findings": [
+        {"observation": "The delivery is fast and the customers like it.", "polarity": "positive",
+         "evidence": ["C1"]}], "recommendation": "Keep the current service and the delivery speed."}
+
+    def test_agent_accepts_french_rewrite_of_english_report(self):
+        batch = prepare_batch("Livraison", ["tawsil sr3 w service zwine"])
+        french = {"summary": "Les clients apprécient la livraison et le service.", "findings": [
+            {"observation": "La livraison est rapide et les clients l’apprécient.", "polarity": "positive",
+             "evidence": ["C1"]}], "recommendation": "Garder le service actuel et la rapidité de la livraison."}
+        seen = []
+        with patch("src.opinion_agent.predict", return_value=[{"label": "positive"}]):
+            result = run_agent(None, batch, call=self.agent_reply(iter([self.english_report] * 3 + [french]), seen))
+        self.assertIn("report", seen[3])
+        report = result["report"]
+        self.assertEqual((report["french_source"], report["french_draft"]), ("rewrite", False))
+        self.assertEqual(report["summary"], french["summary"])
+        self.assertFalse(any("français" in warning for warning in report["warnings"]))
+
+    def test_agent_falls_back_to_template_when_rewrite_stays_english(self):
+        batch = prepare_batch("Livraison", ["tawsil sr3 w service zwine"])
+        seen = []
+        with patch("src.opinion_agent.predict", return_value=[{"label": "positive"}]):
+            result = run_agent(None, batch, call=self.agent_reply(iter([self.english_report] * 4), seen))
+        report = result["report"]
+        self.assertEqual(report["french_source"], "template")
+        self.assertTrue(french_fields(report))
+        self.assertEqual(report["findings"][0]["evidence"], ["C1"])
+        self.assertFalse(any("français" in warning for warning in report["warnings"]))
+
+    def test_assistant_english_answer_falls_back_to_template(self):
+        batch = prepare_batch("Magasin", ["الثمن غالي", "tawsil bti2", "taman mzyan"])
+
+        def reply(messages, **kwargs):
+            return {"content": json.dumps({"answer": "The customers say the price is too high.", "evidence": ["C1"]})}
+
+        result = answer_question(batch, "Que disent les avis sur le prix ?", call=reply)
+        self.assertEqual(result["french_source"], "template")
+        self.assertEqual(result["evidence"], ["C1"])
+        self.assertTrue(looks_french(result["answer"]))
+        self.assertIn("C1", result["answer"])
 
 
 if __name__ == "__main__":
