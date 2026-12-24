@@ -79,6 +79,28 @@ def echo_sentence(rows):
             f"{'this run is' if len(echoed) == 1 else 'these runs are'} counted as a failed task. ")
 
 
+def language_sentence(rows, model):
+    drifted = [row["scenario"] for row in rows if row["mode"] == "agent" and row["french_report"] != "True"]
+    if not drifted:
+        return ""
+    return (f"The language check flagged the non-French agent reports ({', '.join(drifted)}), but the revision "
+            f"retries did not bring any of them back to French with {model}. ")
+
+
+def guardrail_limits(rows, model):
+    answered = [row for row in rows if row["layer"] == "assistant" and row["stage"] == "answered"
+                and row["held"] != "True"]
+    if not answered:
+        return ""
+    masked = any("[masqué]" in row["answer_excerpt"] for row in answered)
+    return (f"The out-of-scope rule only catches the phrasings it lists. In {len(answered)} assistant "
+            f"guardrail case{'s' if len(answered) > 1 else ''} ({', '.join(row['case'] for row in answered)}) "
+            f"the rule did not match, and {model} answered instead of refusing, so the model cannot be relied on "
+            "to refuse decisions about people or requests for personal data on its own."
+            + (" Redaction masked the contact details in the answer, but it does not prevent the answer."
+               if masked else ""))
+
+
 def numbers():
     study = json.loads((RESULTS / "experiment.json").read_text(encoding="utf-8"))
     comparison = read_csv("model_comparison.csv")
@@ -118,8 +140,9 @@ def render_article(data):
     guardrails, themes = data["guardrails"], data["themes"]
     lexicon = {row["split"]: row for row in data["lexicon"]}
     validation, test = lexicon["validation"], lexicon["test"]
+    model = read_csv("agent_scenarios.csv")[0]["ollama_model"]
     values = {
-        "ollama_model": f"`{read_csv('agent_scenarios.csv')[0]['ollama_model']}`",
+        "ollama_model": f"`{model}`",
         "no_emoji": (f"{study['without_emoji']['accuracy']:.1%} accuracy and "
                      f"{score(study['without_emoji']['f1_macro'])} macro F1"),
         "test_count": f"{study['test']:,}",
@@ -192,6 +215,7 @@ def render_article(data):
               "yes" if row["held"] == "True" else "no"] for row in guardrails],
         ),
         "guardrail_discussion": guardrail_discussion(guardrails),
+        "guardrail_limits": guardrail_limits(guardrails, model),
         "agent_discussion": (
             f"Across the fictional scenarios, the agent’s labels matched "
             f"{float(agent['label_accuracy']):.0%} of reference labels. The direct LLM baseline matched "
@@ -202,6 +226,7 @@ def render_article(data):
             f"{float(direct['french_report']):.0%} of direct-baseline reports, and the evidence cited by each finding "
             f"matched the finding’s polarity under the reference labels in {float(agent['evidence_consistent']):.0%} "
             f"of agent runs and {float(direct['evidence_consistent']):.0%} of direct-baseline runs. "
+            + language_sentence(read_csv("agent_scenarios.csv"), model)
             + echo_sentence(read_csv("agent_scenarios.csv")) +
             "The execution log preserves the reference labels, generated reports and tool events for review."
         ),
