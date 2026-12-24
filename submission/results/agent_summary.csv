@@ -1,3 +1,3 @@
 mode,task_success,valid_evidence_ids,label_accuracy,correct_tool_choice,french_report,evidence_consistent,elapsed_seconds
-agent,0.9,0.9,0.7,1.0,0.9,0.6,14.177000000000001
-no_agent,0.8,1.0,0.39999999999999997,,0.9,0.5,5.868
+agent,0.9,1.0,0.7666666666666666,1.0,0.6,0.8,17.599
+no_agent,1.0,1.0,0.36666666666666664,,1.0,0.0,6.676

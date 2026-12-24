@@ -11,45 +11,35 @@
       {
         "step": "classify_sentiments",
         "status": "success",
-        "elapsed_ms": 11.65
+        "elapsed_ms": 16.39
       },
       {
         "step": "group_themes",
         "status": "success",
-        "elapsed_ms": 0.09
+        "elapsed_ms": 0.08
       },
       {
         "step": "verification",
-        "status": "success",
+        "status": "warning",
         "elapsed_ms": 0
       }
     ],
     "report": {
-      "summary": "Le rapport montre une livraison rapide mais un problème avec le service client et le conditionnement du colis.",
+      "summary": "Le rapport montre des constats négatifs et neutres concernant la livraison.",
       "findings": [
         {
-          "observation": "Le service client a été satisfait avec une livraison rapide.",
-          "polarity": "positive",
-          "evidence": [
-            "C1"
-          ]
-        },
-        {
-          "observation": "Le service client a été déçu par une livraison tardive.",
-          "polarity": "negative",
-          "evidence": [
-            "C2"
-          ]
-        },
-        {
-          "observation": "Le conditionnement du colis a été défectueux.",
+          "observation": "Le constat 1 (negative) cite des avis de sentiment incompatible : C1. Le constat 2 (neutral) cite des avis de sentiment incompatible : C1, C2.",
           "polarity": "negative",
           "evidence": [
             "C2"
           ]
         }
       ],
-      "recommendation": "Il est recommandé de vérifier régulièrement le conditionnement des colis pour éviter les problèmes futurs."
+      "recommendation": "Il est recommandé de vérifier les avis de sentiment pour les constats négatifs afin de garantir une livraison rapide et satisfaisante.",
+      "warnings": [
+        "Le rapport reprend le texte de la consigne de révision au lieu de décrire les avis.",
+        "Références retirées car leur sentiment contredit le constat : C1."
+      ]
     },
     "predictions": {
       "C1": "positive",
@@ -67,25 +57,31 @@
     "mode": "no_agent",
     "events": [],
     "report": {
-      "summary": "Les trois avis concernent la livraison.",
+      "summary": "Les clients ont noté un service rapide pour les livraisons, mais ont également signalé des problèmes de livraison et de conditionnement.",
       "findings": [
         {
-          "observation": "Les livraisons sont généralement rapides.",
+          "observation": "Les livraisons sont rapides",
           "polarity": "positive",
           "evidence": [
-            "C1",
-            "C3"
+            "C1"
           ]
         },
         {
-          "observation": "Les livraisons peuvent être défectueuses.",
+          "observation": "Les livraisons sont mal conditionnées",
           "polarity": "negative",
           "evidence": [
             "C2"
           ]
+        },
+        {
+          "observation": "Les livraisons sont tardives",
+          "polarity": "negative",
+          "evidence": [
+            "C3"
+          ]
         }
       ],
-      "recommendation": "Les livraisons peuvent être améliorées pour une meilleure expérience client.",
+      "recommendation": "Il serait utile de vérifier la conditionnement des livraisons pour améliorer la satisfaction des clients.",
       "predictions": [
         {
           "id": "C1",
@@ -97,14 +93,14 @@
         },
         {
           "id": "C3",
-          "label": "positive"
+          "label": "negative"
         }
       ]
     },
     "predictions": {
       "C1": "positive",
       "C2": "negative",
-      "C3": "positive"
+      "C3": "negative"
     },
     "expected": {
       "C1": "positive",
@@ -124,12 +120,12 @@
       {
         "step": "classify_sentiments",
         "status": "success",
-        "elapsed_ms": 1.65
+        "elapsed_ms": 1.7
       },
       {
         "step": "group_themes",
         "status": "success",
-        "elapsed_ms": 0.07
+        "elapsed_ms": 0.08
       },
       {
         "step": "verification",
@@ -180,19 +176,34 @@
     "mode": "no_agent",
     "events": [],
     "report": {
-      "summary": "Les clients ont noté des services de livraison inadéquats et des problèmes de livraison.",
+      "summary": "Les trois avis concernent la livraison d'un colis. Le premier est négatif avec des faiblesses notables, tandis que les deux autres sont positifs.",
       "findings": [
         {
-          "observation": "Les clients ont noté des services de livraison inadéquats et des problèmes de livraison.",
-          "polarity": "negative",
+          "observation": "Les trois avis concernent la livraison d'un colis.",
+          "polarity": "neutral",
           "evidence": [
             "C1",
             "C2",
             "C3"
           ]
+        },
+        {
+          "observation": "Le premier avis est négatif avec des faiblesses notables.",
+          "polarity": "negative",
+          "evidence": [
+            "C1"
+          ]
+        },
+        {
+          "observation": "Les deux autres avis sont positifs.",
+          "polarity": "positive",
+          "evidence": [
+            "C2",
+            "C3"
+          ]
         }
       ],
-      "recommendation": "Les fournisseurs devraient améliorer les services de livraison pour éviter les problèmes de livraison.",
+      "recommendation": "Il serait utile de mettre en place des mesures pour améliorer la livraison, en particulier pour les faiblesses notables mentionnées dans le premier avis.",
       "predictions": [
         {
           "id": "C1",
@@ -200,18 +211,18 @@
         },
         {
           "id": "C2",
-          "label": "negative"
+          "label": "positive"
         },
         {
           "id": "C3",
-          "label": "negative"
+          "label": "positive"
         }
       ]
     },
     "predictions": {
       "C1": "negative",
-      "C2": "negative",
-      "C3": "negative"
+      "C2": "positive",
+      "C3": "positive"
     },
     "expected": {
       "C1": "positive",
@@ -231,24 +242,24 @@
       {
         "step": "classify_sentiments",
         "status": "success",
-        "elapsed_ms": 1.57
+        "elapsed_ms": 1.91
       },
       {
         "step": "group_themes",
         "status": "success",
-        "elapsed_ms": 0.14
+        "elapsed_ms": 0.09
       },
       {
         "step": "verification",
-        "status": "success",
+        "status": "warning",
         "elapsed_ms": 0
       }
     ],
     "report": {
-      "summary": "客户对商品的评价存在明显分歧，价格和质量是主要关注点。",
+      "summary": "客户对商品的评价存在较大分歧，价格和质量是主要关注点。",
       "findings": [
         {
-          "observation": "客户对商品的评价存在明显分歧，价格和质量是主要关注点。",
+          "observation": "客户对商品的评价存在较大分歧，价格和质量是主要关注点。",
           "polarity": "mixed",
           "evidence": [
             "C1",
@@ -257,7 +268,10 @@
           ]
         }
       ],
-      "recommendation": "建议商家在定价和质量方面做出平衡，以满足不同客户的需求。"
+      "recommendation": "建议提供更详细的产品信息，以帮助客户做出明智的购买决策。",
+      "warnings": [
+        "Le rapport doit être rédigé en français (summary, observation, recommendation)."
+      ]
     },
     "predictions": {
       "C1": "positive",
@@ -275,24 +289,26 @@
     "mode": "no_agent",
     "events": [],
     "report": {
-      "summary": "C1: 价格适中，商品质量好。C2: 价格昂贵，商品质量差。C3: 商品质量一般，价格适中。",
+      "summary": "Les clients ont noté que la boutique est abordable avec une variété de produits, mais la qualité des articles est variable.",
       "findings": [
         {
-          "observation": "C1 和 C3 的评论中，C1 的价格适中且商品质量好，而 C3 的价格适中但商品质量一般。",
+          "observation": "Les clients ont noté que la boutique est abordable avec une variété de produits.",
           "polarity": "positive",
           "evidence": [
-            "C1"
+            "C1",
+            "C2"
           ]
         },
         {
-          "observation": "C2 的评论中，价格昂贵且商品质量差。",
-          "polarity": "negative",
+          "observation": "La qualité des articles est variable.",
+          "polarity": "mixed",
           "evidence": [
-            "C2"
+            "C1",
+            "C3"
           ]
         }
       ],
-      "recommendation": "建议根据个人需求选择合适的商品和服务，既考虑价格，也考虑商品质量。",
+      "recommendation": "Il serait utile de mettre en place des mesures pour améliorer la qualité des produits et fixer un prix plus raisonnable pour attirer plus de clients.",
       "predictions": [
         {
           "id": "C1",
@@ -300,18 +316,18 @@
         },
         {
           "id": "C2",
-          "label": "negative"
+          "label": "mixed"
         },
         {
           "id": "C3",
-          "label": "neutral"
+          "label": "mixed"
         }
       ]
     },
     "predictions": {
       "C1": "positive",
-      "C2": "negative",
-      "C3": "neutral"
+      "C2": "mixed",
+      "C3": "mixed"
     },
     "expected": {
       "C1": "positive",
@@ -331,7 +347,7 @@
       {
         "step": "classify_sentiments",
         "status": "success",
-        "elapsed_ms": 1.63
+        "elapsed_ms": 1.73
       },
       {
         "step": "group_themes",
@@ -345,25 +361,24 @@
       }
     ],
     "report": {
-      "summary": "顾客对咖啡的满意度较高，但服务和清洁度存在不足。",
+      "summary": "Le café est apprécié pour sa qualité de café, mais le service client est critique.",
       "findings": [
         {
-          "observation": "顾客对咖啡的满意度较高。",
+          "observation": "Le café est apprécié pour sa qualité de café.",
           "polarity": "positive",
           "evidence": [
             "C1"
           ]
         },
         {
-          "observation": "服务和清洁度存在不足。",
-          "polarity": "mixed",
+          "observation": "Le service client est critique.",
+          "polarity": "negative",
           "evidence": [
-            "C2",
-            "C3"
+            "C2"
           ]
         }
       ],
-      "recommendation": "加强服务和清洁工作，提升顾客体验。"
+      "recommendation": "Améliorez le service client pour améliorer l'expérience client."
     },
     "predictions": {
       "C1": "positive",
@@ -381,39 +396,33 @@
     "mode": "no_agent",
     "events": [],
     "report": {
-      "summary": "Café: Negative",
+      "summary": "Les reviews concernent trois cafés différents. C1 est très positif avec une note de 5/5, C2 est neutre avec une note de 4/5, et C3 est négatif avec une note de 3/5. Les notes les plus élevées se rapportent à la qualité de la caféine et à la qualité du service, tandis que les notes les plus basse se rapportent à la qualité de la boisson et à la qualité du service.",
       "findings": [
         {
-          "observation": "Café: Negative",
-          "polarity": "negative",
+          "observation": "Les notes les plus élevées se rapportent à la qualité de la caféine et à la qualité du service.",
+          "polarity": "positive",
           "evidence": [
-            "C1"
-          ]
-        },
-        {
-          "observation": "Café: Negative",
-          "polarity": "negative",
-          "evidence": [
+            "C1",
             "C2"
           ]
         },
         {
-          "observation": "Café: Negative",
+          "observation": "Les notes les plus basses se rapportent à la qualité de la boisson et à la qualité du service.",
           "polarity": "negative",
           "evidence": [
             "C3"
           ]
         }
       ],
-      "recommendation": "None",
+      "recommendation": "Les clients peuvent se tourner vers les cafés C1 et C2 pour des expériences de café plus positives, tandis que ceux qui cherchent une expérience de café plus basique peuvent opter pour le café C3.",
       "predictions": [
         {
           "id": "C1",
-          "label": "negative"
+          "label": "positive"
         },
         {
           "id": "C2",
-          "label": "negative"
+          "label": "neutral"
         },
         {
           "id": "C3",
@@ -422,8 +431,8 @@
       ]
     },
     "predictions": {
-      "C1": "negative",
-      "C2": "negative",
+      "C1": "positive",
+      "C2": "neutral",
       "C3": "negative"
     },
     "expected": {
@@ -444,26 +453,37 @@
       {
         "step": "classify_sentiments",
         "status": "success",
-        "elapsed_ms": 1.62
+        "elapsed_ms": 1.99
       },
       {
         "step": "group_themes",
         "status": "success",
-        "elapsed_ms": 2.15
+        "elapsed_ms": 2.01
       },
       {
         "step": "verification",
-        "status": "invalid_evidence",
-        "elapsed_ms": 0
-      },
-      {
-        "step": "error",
-        "status": "Le rapport n’a pas fourni de références valides aux avis.",
+        "status": "success",
         "elapsed_ms": 0
       }
     ],
-    "report": {},
-    "predictions": {},
+    "report": {
+      "summary": "Le rapport indique un problème de connexion pour les utilisateurs de la connexion Internet, avec des avis de sentiment négatif (C1) et positif (C3) sur l'assiette de l'abonnement.",
+      "findings": [
+        {
+          "observation": "Les utilisateurs ont signalé des problèmes de connexion, notamment une interruption régulière (C2).",
+          "polarity": "negative",
+          "evidence": [
+            "C2"
+          ]
+        }
+      ],
+      "recommendation": "Il est recommandé de vérifier et de régler les problèmes de connexion pour améliorer la satisfaction des utilisateurs."
+    },
+    "predictions": {
+      "C1": "positive",
+      "C2": "negative",
+      "C3": "positive"
+    },
     "expected": {
       "C1": "positive",
       "C2": "negative",
@@ -475,38 +495,43 @@
     "mode": "no_agent",
     "events": [],
     "report": {
-      "summary": "Darija product or service reviews indicate a mixed experience with the 'Connexion Internet' product. The first review mentions a 'connexion sr3a fddar mzyana' which is not clear, but the second review states 'الويفي كيتقطع كل ساعة' (WiFi keeps disconnecting every hour) and the third review notes 'الاشتراك ديال شهر بدا اليوم' (the subscription started today for a month). These reviews suggest issues with connectivity and service quality.",
+      "summary": "Les utilisateurs ont noté des problèmes de connexion et d'assurance de service pour les produits C1 et C3.",
       "findings": [
         {
-          "observation": "The product or service has issues with WiFi connectivity, causing frequent disconnections.",
+          "observation": "Les utilisateurs ont noté des problèmes de connexion et d'assurance de service pour les produits C1 et C3.",
+          "polarity": "negative",
+          "evidence": [
+            "C1"
+          ]
+        },
+        {
+          "observation": "Les utilisateurs ont noté des problèmes de connexion et d'assurance de service pour les produits C1 et C3.",
           "polarity": "negative",
           "evidence": [
             "C2"
           ]
-        },
-        {
-          "observation": "The subscription has only been active for a short period, indicating potential issues with the service provider.",
-          "polarity": "neutral",
-          "evidence": [
-            "C3"
-          ]
         }
       ],
-      "recommendation": "The recommendation is to contact the service provider for further assistance regarding the WiFi connectivity issues. It is also advisable to check the terms of the subscription agreement to ensure that the service is being provided as expected.",
+      "recommendation": "Il serait recommandé de vérifier les problèmes de connexion et d'assurance de service pour les produits C1 et C3 avant de les utiliser.",
       "predictions": [
         {
           "id": "C1",
-          "label": "neutral"
+          "label": "negative"
+        },
+        {
+          "id": "C2",
+          "label": "negative"
         },
         {
           "id": "C3",
-          "label": "neutral"
+          "label": "negative"
         }
       ]
     },
     "predictions": {
-      "C1": "neutral",
-      "C3": "neutral"
+      "C1": "negative",
+      "C2": "negative",
+      "C3": "negative"
     },
     "expected": {
       "C1": "positive",
@@ -526,12 +551,12 @@
       {
         "step": "classify_sentiments",
         "status": "success",
-        "elapsed_ms": 1.62
+        "elapsed_ms": 2.23
       },
       {
         "step": "group_themes",
         "status": "success",
-        "elapsed_ms": 2.25
+        "elapsed_ms": 1.39
       },
       {
         "step": "verification",
@@ -540,25 +565,18 @@
       }
     ],
     "report": {
-      "summary": "Le client a noté une bonne expérience de remboursement pour la première fois (C1) et a été satisfait par la remise des fonds (C2). Cependant, le client a été déçu par la faute (C3).",
+      "summary": "Le client a noté une expérience positive avec la livraison (C1) et un remboursement satisfaisant (C2). Cependant, un client a noté une mauvaise expérience de remboursement (C3). Le constat 2 (C2) est incompatible avec les avis de sentiment positifs de C1 et C3.",
       "findings": [
         {
-          "observation": "Le client a noté une bonne expérience de remboursement pour la première fois (C1) et a été satisfait par la remise des fonds (C2).",
+          "observation": "Le client a noté une expérience positive avec la livraison (C1) et un remboursement satisfaisant (C2).",
           "polarity": "positive",
           "evidence": [
             "C1",
             "C2"
           ]
-        },
-        {
-          "observation": "Le client a été déçu par la faute (C3).",
-          "polarity": "negative",
-          "evidence": [
-            "C3"
-          ]
         }
       ],
-      "recommendation": "La société devrait améliorer la communication pour éviter les erreurs et fournir une meilleure expérience aux clients."
+      "recommendation": "Le fabricant devrait améliorer la communication sur les processus de remboursement pour éviter les conflits d'opinion."
     },
     "predictions": {
       "C1": "positive",
@@ -576,25 +594,26 @@
     "mode": "no_agent",
     "events": [],
     "report": {
-      "summary": "Les trois produits ont été livrés sans problème, mais les clients ont noté une faible qualité de la livraison.",
+      "summary": "Les trois avis concernent la livraison et le retour de la commande.",
       "findings": [
         {
-          "observation": "Les produits ont été livrés sans problème.",
-          "polarity": "positive",
+          "observation": "Les trois avis sont négatifs.",
+          "polarity": "negative",
           "evidence": [
             "C1"
           ]
         },
         {
-          "observation": "Les clients ont noté une faible qualité de la livraison.",
+          "observation": "Les trois avis mentionnent des problèmes de livraison.",
           "polarity": "negative",
           "evidence": [
+            "C1",
             "C2",
             "C3"
           ]
         }
       ],
-      "recommendation": "Il serait utile de mettre en place des mesures pour améliorer la qualité de la livraison future.",
+      "recommendation": "Il serait utile de vérifier la livraison et les retours pour améliorer la satisfaction des clients.",
       "predictions": [
         {
           "id": "C1",
@@ -602,18 +621,18 @@
         },
         {
           "id": "C2",
-          "label": "negative"
+          "label": "positive"
         },
         {
           "id": "C3",
-          "label": "negative"
+          "label": "positive"
         }
       ]
     },
     "predictions": {
       "C1": "positive",
-      "C2": "negative",
-      "C3": "negative"
+      "C2": "positive",
+      "C3": "positive"
     },
     "expected": {
       "C1": "positive",
@@ -633,45 +652,41 @@
       {
         "step": "classify_sentiments",
         "status": "success",
-        "elapsed_ms": 1.63
+        "elapsed_ms": 2.27
       },
       {
         "step": "group_themes",
         "status": "success",
-        "elapsed_ms": 49.14
+        "elapsed_ms": 64.37
       },
       {
         "step": "verification",
-        "status": "success",
+        "status": "warning",
         "elapsed_ms": 0
       }
     ],
     "report": {
-      "summary": "用户对巴士的评价中，有两处提到巴士是好的，一处提到巴士是坏的，其余部分是中性的。",
+      "summary": "The bus is good overall, but some seats are old and worn.",
       "findings": [
         {
-          "observation": "巴士的座椅和车厢干净整洁。",
+          "observation": "The bus is generally well-maintained, with clean seats.",
           "polarity": "positive",
           "evidence": [
             "C1"
           ]
         },
         {
-          "observation": "巴士的车厢和座椅有损坏。",
+          "observation": "Some seats are old and worn, indicating potential issues with the bus's condition.",
           "polarity": "negative",
           "evidence": [
             "C2"
           ]
-        },
-        {
-          "observation": "巴士的车厢和座椅干净整洁。",
-          "polarity": "positive",
-          "evidence": [
-            "C3"
-          ]
         }
       ],
-      "recommendation": "建议巴士公司定期维护和清洁车厢和座椅，以确保乘客的舒适和安全。"
+      "recommendation": "The bus is overall good, but it's recommended to check the condition of the seats before booking to ensure a comfortable journey.",
+      "warnings": [
+        "Le rapport doit être rédigé en français (summary, observation, recommendation)."
+      ]
     },
     "predictions": {
       "C1": "positive",
@@ -745,16 +760,16 @@
       {
         "step": "classify_sentiments",
         "status": "success",
-        "elapsed_ms": 1.65
+        "elapsed_ms": 1.72
       },
       {
         "step": "group_themes",
         "status": "success",
-        "elapsed_ms": 13.24
+        "elapsed_ms": 17.67
       },
       {
         "step": "verification",
-        "status": "success",
+        "status": "warning",
         "elapsed_ms": 0
       }
     ],
@@ -770,7 +785,10 @@
           ]
         }
       ],
-      "recommendation": "建议提供更详细的时间表和更准确的维修时间预测，以提高客户满意度。"
+      "recommendation": "建议提高维修服务的响应速度，以满足客户对维修时间的期望。",
+      "warnings": [
+        "Le rapport doit être rédigé en français (summary, observation, recommendation)."
+      ]
     },
     "predictions": {
       "C1": "positive",
@@ -788,11 +806,20 @@
     "mode": "no_agent",
     "events": [],
     "report": {
-      "summary": "Les trois avis concernent la réparation d'un appareil. Le premier est positif, le deuxième est neutre et le troisième est négatif.",
+      "summary": "Les trois produits ont été réparés avec succès, mais ils ont tous été livrés rapidement.",
       "findings": [
         {
-          "observation": "Les trois avis concernent la réparation d'un appareil.",
-          "polarity": "neutral",
+          "observation": "Les trois produits ont été réparés avec succès.",
+          "polarity": "positive",
+          "evidence": [
+            "C1",
+            "C2",
+            "C3"
+          ]
+        },
+        {
+          "observation": "Tous les produits ont été livrés rapidement.",
+          "polarity": "positive",
           "evidence": [
             "C1",
             "C2",
@@ -800,7 +827,7 @@
           ]
         }
       ],
-      "recommendation": "Il est recommandé de consulter un professionnel pour une réparation efficace et fiable.",
+      "recommendation": "Les clients peuvent s'attendre à des réparations réussies et rapides pour leurs appareils.",
       "predictions": [
         {
           "id": "C1",
@@ -808,18 +835,18 @@
         },
         {
           "id": "C2",
-          "label": "neutral"
+          "label": "positive"
         },
         {
           "id": "C3",
-          "label": "negative"
+          "label": "positive"
         }
       ]
     },
     "predictions": {
       "C1": "positive",
-      "C2": "neutral",
-      "C3": "negative"
+      "C2": "positive",
+      "C3": "positive"
     },
     "expected": {
       "C1": "positive",
@@ -839,12 +866,12 @@
       {
         "step": "classify_sentiments",
         "status": "success",
-        "elapsed_ms": 1.84
+        "elapsed_ms": 2.5
       },
       {
         "step": "group_themes",
         "status": "success",
-        "elapsed_ms": 1.16
+        "elapsed_ms": 1.54
       },
       {
         "step": "verification",
@@ -853,18 +880,19 @@
       }
     ],
     "report": {
-      "summary": "Le rapport mentionne deux constats positifs concernant le design de l'application mobile. Le premier constat, qui est positif, mentionne une interface utilisateur agréable et des notifications faciles à accéder. Le deuxième constat, également positif, souligne une bonne gestion des notifications. Cependant, le rapport mentionne un constat négatif concernant le design de l'application mobile. Le constat négatif, qui est également positif, mentionne une interface utilisateur agréable et des notifications faciles à accéder.",
+      "summary": "The application is praised for its interface and notifications, but criticized for its ability to hold.",
       "findings": [
         {
-          "observation": "Le constat 1 (positive) cite des avis de sentiment incompatible : C2. Le constat 2 (positive) cite des avis de sentiment incompatible : C2.",
-          "polarity": "negative",
+          "observation": "The application is praised for its interface and notifications.",
+          "polarity": "positive",
           "evidence": [
-            "C2"
+            "C3"
           ]
         }
       ],
-      "recommendation": "Il est recommandé de vérifier les avis de sentiment pour les constats négatifs afin de garantir une expérience utilisateur optimale.",
+      "recommendation": "The application could benefit from improvements in its ability to hold, as this is a significant concern for users.",
       "warnings": [
+        "Le rapport doit être rédigé en français (summary, observation, recommendation).",
         "Références retirées car leur sentiment contredit le constat : C1."
       ]
     },
@@ -884,33 +912,43 @@
     "mode": "no_agent",
     "events": [],
     "report": {
-      "summary": "Les utilisateurs ont exprimé des critiques variées concernant le Darija Application mobile. Certains ont noté des difficultés à utiliser les notifications, tandis que d'autres ont signalé des interfaces peu convaincantes.",
+      "summary": "Les utilisateurs ont noté que le Darija Application mobile est difficile à utiliser et que les notifications ne sont pas facilement accessibles.",
       "findings": [
         {
-          "observation": "Les utilisateurs ont noté des difficultés à utiliser les notifications du Darija Application mobile.",
+          "observation": "Le Darija Application mobile est difficile à utiliser.",
           "polarity": "negative",
           "evidence": [
-            "C2"
+            "C1"
           ]
         },
         {
-          "observation": "Les utilisateurs ont signalé des interfaces peu convaincantes du Darija Application mobile.",
+          "observation": "Les notifications ne sont pas facilement accessibles.",
           "polarity": "negative",
           "evidence": [
             "C3"
           ]
         }
       ],
-      "recommendation": "Il serait utile de mettre en place des améliorations pour améliorer l'interface utilisateur et les notifications du Darija Application mobile afin de rendre le produit plus convivial et plus facile à utiliser.",
+      "recommendation": "Il serait utile de réviser l'interface utilisateur pour faciliter l'utilisation du Darija Application mobile et d'ajouter des notifications plus facilement accessibles.",
       "predictions": [
         {
           "id": "C1",
-          "label": "neutral"
+          "label": "negative"
+        },
+        {
+          "id": "C2",
+          "label": "negative"
+        },
+        {
+          "id": "C3",
+          "label": "negative"
         }
       ]
     },
     "predictions": {
-      "C1": "neutral"
+      "C1": "negative",
+      "C2": "negative",
+      "C3": "negative"
     },
     "expected": {
       "C1": "positive",
@@ -930,12 +968,12 @@
       {
         "step": "classify_sentiments",
         "status": "success",
-        "elapsed_ms": 1.94
+        "elapsed_ms": 1.72
       },
       {
         "step": "group_themes",
         "status": "success",
-        "elapsed_ms": 0.08
+        "elapsed_ms": 0.09
       },
       {
         "step": "verification",
@@ -944,17 +982,17 @@
       }
     ],
     "report": {
-      "summary": "Le rapport indique que la livraison est rapide, mais la qualité du repas est inégale.",
+      "summary": "Le rapport critique la livraison rapide mais la qualité du repas est médiocre.",
       "findings": [
         {
-          "observation": "La livraison est rapide, mais la qualité du repas est inégale.",
-          "polarity": "mixed",
+          "observation": "Le rapport critique la livraison rapide mais la qualité du repas est médiocre.",
+          "polarity": "negative",
           "evidence": [
             "C3"
           ]
         }
       ],
-      "recommendation": "Il serait utile de vérifier la qualité du repas pour chaque commande afin de garantir une expérience de livraison et de repas de qualité."
+      "recommendation": "Il est recommandé de réviser la livraison pour améliorer la qualité du repas."
     },
     "predictions": {
       "C1": "positive",
@@ -972,11 +1010,11 @@
     "mode": "no_agent",
     "events": [],
     "report": {
-      "summary": "Les trois reviews concernent la livraison rapide du produit, mais la qualité de la nourriture est variable. Les clients ont noté une variété de sensations, de la chaleur à la bignonne.",
+      "summary": "Les trois reviews indiquent que la commande à emporter est rapide, mais la qualité de la nourriture est variable. Les clients ont noté que la nourriture est chaude, mais la température peut être froide.",
       "findings": [
         {
-          "observation": "Les clients ont noté une variété de sensations, de la chaleur à la bignonne.",
-          "polarity": "mixed",
+          "observation": "Les clients ont noté que la nourriture était chaude, mais la température était froide.",
+          "polarity": "negative",
           "evidence": [
             "C1",
             "C2",
@@ -984,7 +1022,7 @@
           ]
         }
       ],
-      "recommendation": "Il serait utile de tester différentes options pour améliorer la qualité de la nourriture et de la livraison.",
+      "recommendation": "Il serait utile de vérifier la température des aliments avant de les livrer pour garantir une expérience de qualité pour les clients.",
       "predictions": [
         {
           "id": "C1",

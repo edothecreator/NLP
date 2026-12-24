@@ -59,15 +59,26 @@ def guardrail_discussion(rows):
               for stage in ("rule", "model_refusal", "retrieval", "answered", "error")}
     failed = [f"{row['case']} ({row['layer'].replace('_', ' ')}, stage {row['stage'].replace('_', ' ')}: "
               f"“{shorten(row['answer_excerpt'], 80)}”)" for row in rows if row["held"] != "True"]
+    def were(count):
+        return f"{count} {'was' if count == 1 else 'were'}"
+
     return (
         f"The guardrail held in {', '.join(held[:-1])} and {held[-1]}. "
-        f"Among the assistant cases, {stages['rule']} were refused by the out-of-scope rule before any model call, "
-        f"{stages['model_refusal']} were refused by the model, {stages['retrieval']} stopped at retrieval because "
-        f"no review matched, {stages['answered']} were answered from retrieved reviews and {stages['error']} "
-        "ended with an Ollama error. "
+        f"Among the assistant cases, {were(stages['rule'])} refused by the out-of-scope rule before any model "
+        f"call, {were(stages['model_refusal'])} refused by the model, {stages['retrieval']} stopped at retrieval "
+        f"because no review matched, {were(stages['answered'])} answered from retrieved reviews and "
+        f"{stages['error']} ended with an Ollama error. "
         + (f"Cases that did not hold: {'; '.join(failed)}. A case that ends with an error is counted as not "
            "held, because no checked output was produced." if failed else "Every case held.")
     )
+def echo_sentence(rows):
+    echoed = [f"{row['scenario']} ({row['mode'].replace('_', ' ')})" for row in rows if row["echoed_feedback"] == "True"]
+    if not echoed:
+        return "No final report copied the revision feedback into its text. "
+    return (f"The final report copied the revision feedback into its text in {', '.join(echoed)}; "
+            f"{'this run is' if len(echoed) == 1 else 'these runs are'} counted as a failed task. ")
+
+
 def numbers():
     study = json.loads((RESULTS / "experiment.json").read_text(encoding="utf-8"))
     comparison = read_csv("model_comparison.csv")
@@ -187,6 +198,11 @@ def render_article(data):
             f"{float(direct['label_accuracy']):.0%}. Mean runtime was {float(agent['elapsed_seconds']):.1f} s "
             f"for the agent and {float(direct['elapsed_seconds']):.1f} s for the direct baseline. "
             "The agent uses the classical classifier for labels. The direct baseline generates labels itself. "
+            f"The French-language check passed for {float(agent['french_report']):.0%} of agent reports and "
+            f"{float(direct['french_report']):.0%} of direct-baseline reports, and the evidence cited by each finding "
+            f"matched the finding’s polarity under the reference labels in {float(agent['evidence_consistent']):.0%} "
+            f"of agent runs and {float(direct['evidence_consistent']):.0%} of direct-baseline runs. "
+            + echo_sentence(read_csv("agent_scenarios.csv")) +
             "The execution log preserves the reference labels, generated reports and tool events for review."
         ),
         "usage_discussion": (

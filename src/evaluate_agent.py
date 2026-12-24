@@ -13,7 +13,7 @@ from src.datasets import LABELS, load_dataset, split_dataset
 from src.experiment import OUTPUT, load_model, metrics, predict
 from src.opinion_agent import (
     COMPATIBLE, OLLAMA_MODEL, REDACTIONS, OllamaError, ScopeError, answer_question, llm_labels,
-    looks_english, no_agent_report, prepare_batch, report_text, run_agent, valid_report,
+    echoes_feedback, looks_french, no_agent_report, prepare_batch, report_text, run_agent, valid_report,
 )
 from src.scenarios import GUARDRAIL_CASES, SCENARIOS
 
@@ -72,11 +72,14 @@ def evaluate_scenarios(model):
                 "scenario": name, "mode": mode, "ollama_model": OLLAMA_MODEL,
                 "valid_evidence_ids": report_valid, "label_coverage": full_coverage,
                 # A missing report has no French text, so it counts as not French.
-                "french_report": bool(text.strip()) and not looks_english(text),
+                "french_report": looks_french(text),
+                # A report that copies the revision feedback is not counted as a successful task.
+                "echoed_feedback": echoes_feedback(text),
                 "evidence_consistent": consistent,
                 "label_accuracy": sum(predicted.get(key) == value for key, value in expected.items()) / len(expected),
                 "correct_tool_choice": tools_correct if mode == "agent" else None,
-                "task_success": report_valid and full_coverage and (tools_correct or mode == "no_agent"),
+                "task_success": (report_valid and full_coverage and (tools_correct or mode == "no_agent")
+                                 and not echoes_feedback(text)),
                 "elapsed_seconds": round(perf_counter() - start, 2),
             }
             results.append(result)

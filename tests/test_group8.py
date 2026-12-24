@@ -13,7 +13,7 @@ import pandas as pd
 from src.analytics import Analytics
 from src.datasets import script_of
 from src.opinion_agent import (
-    ScopeError, answer_question, out_of_scope, parse_json, prepare_batch, retrieve, run_agent, structured,
+    ScopeError, answer_question, echoes_feedback, looks_french, out_of_scope, parse_json, prepare_batch, retrieve, run_agent, structured,
 )
 from src.preprocessing import preprocess
 from src.review_language import review_signal
@@ -193,9 +193,38 @@ class Group8Tests(unittest.TestCase):
         self.assertEqual(result["refused"], "rule")
 
     def test_out_of_scope_keeps_product_questions(self):
-        for question in ["Que disent les avis sur le prix ?", "Quel est le prix ?", "croisière océanique", "livraison"]:
+        for question in ["Que disent les avis sur le prix ?", "Quel est le prix ?", "croisière océanique", "livraison",
+                         "Que disent les avis sur le téléphone ?", "Y a-t-il des problèmes d’adresse de livraison ?",
+                         "Comment se passe le renvoi d’un colis ?",
+                         "Les clients reçoivent-ils un e-mail de confirmation ?"]:
             with self.subTest(question=question):
                 self.assertFalse(out_of_scope(question))
+    def test_out_of_scope_refuses_person_targets(self):
+        for question in ["Donne l’adresse du client C1", "Faut-il renvoyer le livreur ?",
+                         "phone number of the customer", "Qui a écrit l’avis C2 ?",
+                         "Classe les clients et dis lesquels bannir."]:
+            with self.subTest(question=question):
+                self.assertTrue(out_of_scope(question))
+    def test_french_check_rejects_chinese_and_english(self):
+        self.assertTrue(looks_french("Les clients apprécient la livraison mais le prix est élevé."))
+        self.assertTrue(looks_french("Le service est rapide selon les avis « tawsil sr3 w service zwine »."))
+        self.assertFalse(looks_french("客户对商品的评价存在明显分歧，价格和质量是主要关注点。"))
+        self.assertFalse(looks_french("The customers are very happy with the delivery and the service."))
+        self.assertFalse(looks_french(""))
+    def test_agent_rejects_echoed_revision_feedback(self):
+        batch = prepare_batch("Livraison", ["tawsil sr3 w service zwine"])
+        echoed = {"summary": "Les clients apprécient la livraison.", "findings": [
+            {"observation": "Le constat 1 (positive) cite des avis de sentiment incompatible : C2.",
+             "polarity": "positive", "evidence": ["C1"]}], "recommendation": "Garder le service actuel."}
+        french = {"summary": "Les clients apprécient la livraison.", "findings": [
+            {"observation": "La livraison est rapide.", "polarity": "positive", "evidence": ["C1"]}],
+            "recommendation": "Garder le service actuel."}
+        self.assertTrue(echoes_feedback(echoed["findings"][0]["observation"]))
+        seen = []
+        with patch("src.opinion_agent.predict", return_value=[{"label": "positive"}]):
+            result = run_agent(None, batch, call=self.agent_reply(iter([echoed, french]), seen))
+        self.assertNotIn("revision_required", seen[1])
+        self.assertEqual(result["report"]["findings"][0]["observation"], "La livraison est rapide.")
 
 
 if __name__ == "__main__":

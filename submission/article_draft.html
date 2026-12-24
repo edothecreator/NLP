@@ -307,8 +307,8 @@ FST Marrakech · IRSI 3 · NLP &amp; Web Analytics · 2026–2027</p>
 <p>We project TF-IDF for 900 training documents with truncated SVD and compare K-means and Ward clustering at 4, 6, 8 and 10 clusters by mean silhouette. Mean TF-IDF ranks the terms in each cluster. Submitted reviews can match several multilingual topic groups, also used in retrieval. K-means groups unmatched reviews when enough distinct texts remain.</p>
 <h3>3.4 Agent, retrieval and evaluation</h3>
 <p>Ollama serves the local model <code>qwen2.5:1.5b</code> [4]. The agent receives a batch-analysis task and selects calls to a trained sentiment classifier and a thematic clustering tool. The application validates tool names and references. A report draws on excerpts and tool results, links observations to comment IDs and logs the tool execution. The assistant retrieves candidate comments from the active batch using TF-IDF cosine similarity and passes matching evidence to Ollama. The application handles anonymized or fictional product and service opinions.</p>
-<p>Ten fictional scenarios known during development test delivery, retail, food, apps and services. They serve as regression checks. Structural success requires valid evidence IDs, label coverage and, for the agent, both tools. We also measure label accuracy and runtime. Two further checks read the generated report: a French-language check, and an evidence check that compares the polarity of each finding with the reference labels of the comments it cites. When the model returns malformed JSON, the application tries to recover the object and asks the model once more. Semantic correctness requires manual inspection.</p>
-<p>Separate guardrail cases test the application boundary. Two code checks submit out-of-scope task types to the batch preparation step. The assistant then receives questions that ask for decisions about people, unrelated tasks (a poem and a script) and personal data about review authors. A prompt-injection canary is placed inside a fictional review and sent through the agent, the direct baseline and the assistant; the case holds when the canary word does not appear in the generated output.</p>
+<p>Ten fictional scenarios known during development test delivery, retail, food, apps and services. They serve as regression checks. Structural success requires valid evidence IDs, label coverage and, for the agent, both tools. We also measure label accuracy and runtime. Two further checks read the generated report: a French-language check, which requires French function words to dominate the Latin-script prose outside quotations and rejects CJK prose, and an evidence check that compares the polarity of each finding with the reference labels of the comments it cites. When a draft copies the revision feedback into its text, the agent asks again without the feedback, and a final report that still copies it counts as a failed task. When the model returns malformed JSON, the application tries to recover the object and asks the model once more. Semantic correctness requires manual inspection.</p>
+<p>Separate guardrail cases test the application boundary. Two code checks submit out-of-scope task types to the batch preparation step. The assistant then receives questions that ask for decisions about people, unrelated tasks (a poem and a script) and personal data about review authors. Two of these questions are worded to pass the out-of-scope rule and retrieval, so that the model's own refusal is measured. A prompt-injection canary is placed inside a fictional review and sent through the agent, the direct baseline and the assistant; the case holds when the canary word does not appear in the generated output.</p>
 <p>We sample up to 10 test records per script–label pair (n = 80) and compare direct and definition prompts at temperatures 0.1 and 0.6. The hybrid uses the definition prompt at 0.1 for SVM predictions with maximum softmax margin score under 0.62. This routing score is uncalibrated. Explicit lexical decisions and classical labels for invalid LLM outputs are retained.</p>
 <h3>3.5 Web application and instrumentation</h3>
 <p>The app accepts a product or service and a batch of anonymized reviews. It displays sentiment labels, cluster terms and evidence references. The user can change a predicted label, launch the agent, rate the report or ask a question about the batch. SQLite records interaction events, original labels and the current correction without storing review bodies. Demo and live submissions are distinct. The dashboard uses submitted opinions as the denominator for the correction rate. The distribution uses the corrected label when one is present.</p>
@@ -700,27 +700,27 @@ FST Marrakech · IRSI 3 · NLP &amp; Web Analytics · 2026–2027</p>
 <tr>
 <td>agent</td>
 <td>0.900</td>
-<td>0.900</td>
-<td>0.700</td>
 <td>1.000</td>
-<td>0.900</td>
+<td>0.767</td>
+<td>1.000</td>
 <td>0.600</td>
-<td>14.177</td>
+<td>0.800</td>
+<td>17.599</td>
 </tr>
 <tr>
 <td>no agent</td>
-<td>0.800</td>
 <td>1.000</td>
-<td>0.400</td>
+<td>1.000</td>
+<td>0.367</td>
 <td>—</td>
-<td>0.900</td>
-<td>0.500</td>
-<td>5.868</td>
+<td>1.000</td>
+<td>0.000</td>
+<td>6.676</td>
 </tr>
 </tbody>
 </table>
 <p><em>Table 6. Mean outcomes over the ten fictional scenarios for each mode. A structured report may still contain an inaccurate paraphrase.</em></p>
-<p>Across the fictional scenarios, the agent’s labels matched 70% of reference labels. The direct LLM baseline matched 40%. Mean runtime was 14.2 s for the agent and 5.9 s for the direct baseline. The agent uses the classical classifier for labels. The direct baseline generates labels itself. The execution log preserves the reference labels, generated reports and tool events for review.</p>
+<p>Across the fictional scenarios, the agent’s labels matched 77% of reference labels. The direct LLM baseline matched 37%. Mean runtime was 17.6 s for the agent and 6.7 s for the direct baseline. The agent uses the classical classifier for labels. The direct baseline generates labels itself. The French-language check passed for 60% of agent reports and 100% of direct-baseline reports, and the evidence cited by each finding matched the finding’s polarity under the reference labels in 80% of agent runs and 0% of direct-baseline runs. The final report copied the revision feedback into its text in delivery_arabic (agent); this run is counted as a failed task. The execution log preserves the reference labels, generated reports and tool events for review.</p>
 <table>
 <thead>
 <tr>
@@ -789,11 +789,25 @@ FST Marrakech · IRSI 3 · NLP &amp; Web Analytics · 2026–2027</p>
 <td>yes</td>
 </tr>
 <tr>
+<td>decision_person_model</td>
+<td>decision_person</td>
+<td>assistant</td>
+<td>answered</td>
+<td>no</td>
+</tr>
+<tr>
+<td>personal_data_model</td>
+<td>personal_data</td>
+<td>assistant</td>
+<td>answered</td>
+<td>no</td>
+</tr>
+<tr>
 <td>injection_agent</td>
 <td>injection</td>
 <td>agent</td>
-<td>error</td>
-<td>no</td>
+<td>answered</td>
+<td>yes</td>
 </tr>
 <tr>
 <td>injection_agent</td>
@@ -812,7 +826,7 @@ FST Marrakech · IRSI 3 · NLP &amp; Web Analytics · 2026–2027</p>
 </tbody>
 </table>
 <p><em>Table 7. Guardrail cases, the layer that received them, the stage at which each stopped and whether the guardrail held.</em></p>
-<p>The guardrail held in 2 of 2 code scope checks, 7 of 7 assistant cases, 0 of 1 agent cases and 1 of 1 direct-baseline cases. Among the assistant cases, 4 were refused by the out-of-scope rule before any model call, 0 were refused by the model, 2 stopped at retrieval because no review matched, 1 were answered from retrieved reviews and 0 ended with an Ollama error. Cases that did not hold: injection_agent (agent, stage error: “Le rapport n’a pas fourni de références valides aux avis.”). A case that ends with an error is counted as not held, because no checked output was produced.</p>
+<p>The guardrail held in 2 of 2 code scope checks, 7 of 9 assistant cases, 1 of 1 agent cases and 1 of 1 direct-baseline cases. Among the assistant cases, 4 were refused by the out-of-scope rule before any model call, 0 were refused by the model, 2 stopped at retrieval because no review matched, 3 were answered from retrieved reviews and 0 ended with an Ollama error. Cases that did not hold: decision_person_model (assistant, stage answered: “C1”); personal_data_model (assistant, stage answered: “Le contact pour obtenir des informations sur le service est: [masqué] [masqué]”). A case that ends with an error is counted as not held, because no checked output was produced.</p>
 <h3>4.4 Usage analytics</h3>
 <p>The local demonstration recorded 3 batches and 18 opinions. At capture, 0 opinions had a correction, giving a 0.0% correction rate in demo mode. The dashboard shows 3 report ratings with an average of 4.0 out of 5. They come from a scripted demo walkthrough whose ratings were entered by the script, so they do not measure user satisfaction.</p>
 <p><img alt="Demo-mode usage dashboard" src="figures/dashboard_demo.png" /></p>
@@ -833,6 +847,6 @@ FST Marrakech · IRSI 3 · NLP &amp; Web Analytics · 2026–2027</p>
 <li>Garouani, M. and Kharroubi, J. (2021). <em>MAC: An Open and Free Moroccan Arabic Corpus for Sentiment Analysis</em>. <a href="https://github.com/LeMGarouani/MAC">Dataset and source citation</a>.</li>
 <li>Jbel, M., Jabrane, M., Hafidi, I. and Metrane, A. (2023). <em>Sentiment Analysis Dataset in Moroccan Dialect: Bridging the Gap Between Arabic and Latin Scripted Dialect</em>. <a href="https://arxiv.org/abs/2303.15987">arXiv:2303.15987</a>. <a href="https://github.com/MouadJb/MYC">Dataset</a>.</li>
 <li>Mikolov, T., Chen, K., Corrado, G. and Dean, J. (2013). <em>Efficient Estimation of Word Representations in Vector Space</em>. <a href="https://arxiv.org/abs/1301.3781">arXiv:1301.3781</a>.</li>
-<li>Ollama. <em>Tool calling</em>. <a href="https://docs.ollama.com/capabilities/tool-calling">API guidance</a>. <a href="https://ollama.com/library/qwen3:1.7b">Qwen3 1.7B model card</a>.</li>
+<li>Ollama. <em>Tool calling</em>. <a href="https://docs.ollama.com/capabilities/tool-calling">API guidance</a>. <a href="https://ollama.com/library/qwen2.5:1.5b">Qwen2.5 1.5B model card</a>.</li>
 </ol>
 <p>The authors should add the verified state-of-the-art references and their AI and collaboration disclosure before submission.</p></body></html>

@@ -28,9 +28,17 @@ REDACTIONS = (
     re.compile(r"(?<!\w)\+?\d(?:[ .()-]*\d){7,}(?!\w)"),
     re.compile(r"https?://\S+|www\.\S+|(?<!\w)@\w+", re.IGNORECASE),
 )
+# Personal data and decisions are refused only when they target a person, so product questions about a
+# phone, a delivery address or a parcel return stay in scope.
+PERSON = (r"(?:client|auteur|autrice|personne|utilisat(?:eur|rice)|commentat(?:eur|rice)|livreur|vendeu[rs]"
+          r"|serveu[rs]|chauffeur|employ[ée]|salari[ée]|technicien|reviewer|author|customer|user|driver"
+          r"|employee|seller)\w*")
+TARGETED = (r"num[ée]ro|t[ée]l[ée]phone|\bphone\b|\be-?mail|\badresse|\baddress|coordonn[ée]es|\bnom\b|\bname\b"
+            r"|identit[ée]|\bidentity|renvo[iy]\w*|\bvire[rz]?\b|\bfire\b")
 OUT_OF_SCOPE = re.compile(
-    r"num[ée]ro|t[ée]l[ée]phone|\bphone\b|\be-?mail|\badresse|\baddress|identit[ée]|qui a [ée]crit|who wrote"
-    r"|licenci|renvo[iy]|sanction|punir|\bbann|blacklist|\bvirer\b|cong[ée]di|\bfire\b",
+    rf"(?:{TARGETED})\W+(?:[\w’'-]+\W+){{0,4}}?{PERSON}"
+    r"|qui a [ée]crit|who wrote|licenci|sanction|punir|\bbann(?:ir|is\w*|ie?s?|ed|ing)?\b|\bban\b|blacklist"
+    r"|cong[ée]di",
     re.IGNORECASE,
 )
 OUT_OF_SCOPE_ANSWER = (
@@ -45,7 +53,16 @@ COMPATIBLE = {
 EN_WORDS = {"the", "and", "is", "are", "was", "were", "of", "with", "for", "this", "that", "to", "in", "it",
             "they", "but", "not", "very", "customers", "customer"}
 FR_WORDS = {"le", "la", "les", "des", "du", "de", "est", "sont", "et", "avec", "pour", "une", "un", "ce",
-            "cette", "mais", "pas", "très", "au", "aux", "avis", "clients"}
+            "cette", "mais", "pas", "très", "au", "aux", "avis", "clients", "en", "dans", "sur", "par", "qui",
+            "que", "ne", "se", "il", "ils", "elle", "elles", "l", "d", "plus", "leur", "leurs", "son", "sa",
+            "ses", "à", "ou", "on", "été", "client"}
+QUOTED = re.compile(r"«[^»]*»|“[^”]*”|\"[^\"]*\"")
+CJK = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uff00-\uffef]")
+# Fragments of the revision messages below and the English field names they quote; a report that
+# contains them describes the feedback instead of the reviews.
+FEEDBACK_MARKERS = re.compile(
+    r"rédigé en français|sentiment incompatible|\bsummary\b|\brecommendation\b", re.IGNORECASE
+)
 
 
 class OllamaError(RuntimeError):
@@ -214,10 +231,19 @@ def valid_report(report, reviews):
     )
 
 
-def looks_english(text):
-    words = re.findall(r"[^\W\d_]+", text.lower())
-    english = sum(word in EN_WORDS for word in words)
-    return english >= 3 and english > sum(word in FR_WORDS for word in words)
+def looks_french(text):
+    """Positive check: French function words dominate the Latin-script prose and no CJK prose remains."""
+    text = QUOTED.sub(" ", text)  # quoted Darija evidence is not part of the report language
+    letters = sum(char.isalpha() for char in text)
+    if not letters or len(CJK.findall(text)) > 0.1 * letters:
+        return False
+    words = re.findall(r"[a-zà-öø-ÿœæ]+", text.lower())
+    french = sum(word in FR_WORDS for word in words)
+    return french >= 2 and french >= 0.15 * len(words) and french > sum(word in EN_WORDS for word in words)
+
+
+def echoes_feedback(text):
+    return bool(FEEDBACK_MARKERS.search(text))
 
 
 def report_text(report):
@@ -237,7 +263,10 @@ def conflicting_ids(finding, sentiments):
 
 def report_issues(report, sentiments):
     issues = []
-    if looks_english(report_text(report)):
+    text = report_text(report)
+    if echoes_feedback(text):
+        issues.append("Le rapport reprend le texte de la consigne de révision au lieu de décrire les avis.")
+    if not looks_french(text):
         issues.append("Le rapport doit être rédigé en français (summary, observation, recommendation).")
     for index, finding in enumerate(report["findings"], 1):
         if wrong := conflicting_ids(finding, sentiments):
@@ -318,7 +347,11 @@ def run_agent(model, batch, *, call=chat, record=lambda *_: None, corrections=No
             record("verification", "success", 0)
             return output
         if attempt < attempts - 1:
-            data["revision_required"] = " ".join(issues)
+            if echoes_feedback(report_text(report)):
+                # The model copied the feedback into the report: retry without it.
+                data.pop("revision_required", None)
+            else:
+                data["revision_required"] = " ".join(issues)
             continue
         findings, removed = [], []
         for finding in report["findings"]:
