@@ -10,6 +10,7 @@ from uuid import uuid4
 from src.config import DATA_DIR
 
 DATABASE = DATA_DIR / "analytics" / "usage.sqlite3"
+DEMO_CAPTURE = DATA_DIR / "analytics" / "demo_capture.sqlite3"
 EVENTS = {
     "page_view", "analysis_submit", "agent_start", "agent_step", "agent_success", "agent_error",
     "agent_rating", "assistant_query", "report_download", "prediction_correction",
@@ -130,6 +131,10 @@ class Analytics:
                 FROM events WHERE mode = ? AND created_at >= ? GROUP BY feature, name
                 ORDER BY count DESC, feature
             """, (mode, cutoff)).fetchall()
+            ratings = db.execute("""
+                SELECT COUNT(value) AS ratings, AVG(value) AS average_rating
+                FROM events WHERE mode = ? AND created_at >= ? AND name = 'agent_rating'
+            """, (mode, cutoff)).fetchone()
             recent = db.execute("""
                 SELECT created_at, name, feature, step, status, value
                 FROM events WHERE mode = ? AND created_at >= ? ORDER BY id DESC LIMIT 50
@@ -137,6 +142,8 @@ class Analytics:
         return {
             **dict(counts),
             "correction_rate": counts["corrected"] / counts["predictions"] if counts["predictions"] else 0,
+            "ratings": int(ratings["ratings"]),
+            "average_rating": None if ratings["average_rating"] is None else float(ratings["average_rating"]),
             "distribution": [dict(row) for row in distribution],
             "usage": [dict(row) for row in usage],
             "recent": [dict(row) for row in recent],

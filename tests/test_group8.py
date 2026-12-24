@@ -8,6 +8,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import pandas as pd
+
 from src.analytics import Analytics
 from src.datasets import script_of
 from src.opinion_agent import (
@@ -15,6 +17,7 @@ from src.opinion_agent import (
 )
 from src.preprocessing import preprocess
 from src.review_language import review_signal
+from src.review_model import classify, fit_review_model
 from src.themes import cluster_batch
 
 
@@ -74,6 +77,27 @@ class Group8Tests(unittest.TestCase):
             self.assertEqual(analytics.dashboard("demo")["correction_rate"], 0.5)
             self.assertTrue(analytics.correct(batch, "C1", "positive"))
             self.assertEqual(analytics.dashboard("demo")["correction_rate"], 0)
+
+    def test_dashboard_average_rating_is_mode_isolated(self):
+        with tempfile.TemporaryDirectory() as directory:
+            analytics = Analytics(Path(directory) / "test.sqlite3")
+            for value in (4, 2):
+                analytics.event("agent_rating", "agent", mode="demo", value=value)
+            demo, live = analytics.dashboard("demo"), analytics.dashboard("live")
+            self.assertEqual((demo["ratings"], demo["average_rating"]), (2, 3.0))
+            self.assertEqual((live["ratings"], live["average_rating"]), (0, None))
+
+    def test_classify_without_rules_never_uses_the_lexicon(self):
+        train = pd.DataFrame({
+            "text": ["khdma mzyana bzaf", "service mzyan bzaf", "khdma khayba bzaf", "service khayb bzaf",
+                     "wsel lcolis lyoum", "wsel service lyoum", "khdma mzyana walakin khayba",
+                     "service mzyan walakin khayb"],
+            "label": ["positive", "positive", "negative", "negative", "neutral", "neutral", "mixed", "mixed"],
+        })
+        model = fit_review_model(train)
+        reviews = ["khdma mzyana", "service khayb", "mzyan walakin khayb"]
+        self.assertIn("rules", [row["method"] for row in classify(model, reviews)])
+        self.assertNotIn("rules", [row["method"] for row in classify(model, reviews, use_rules=False)])
 
     def test_agent_executes_only_allowed_tools_and_verifies_sources(self):
         batch = prepare_batch("Livraison", ["tawsil zwine"])

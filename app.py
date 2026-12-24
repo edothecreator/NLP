@@ -326,11 +326,14 @@ def show_dashboard(db):
     mode = dataset.selectbox("Données d’usage", ["Usage réel", "Démonstration"], index=int(default == "demo"))
     days = period.selectbox("Période", [7, 30, 90], index=1, format_func=lambda n: f"{n} derniers jours")
     dashboard = db.dashboard("demo" if mode == "Démonstration" else "live", days)
-    a, b, c = st.columns(3)
+    a, b, c, d = st.columns(4)
     a.metric("Lots analysés", dashboard["batches"])
     b.metric("Avis soumis", dashboard["predictions"])
     c.metric("Taux de correction", f"{dashboard['correction_rate']:.1%}",
              help="Prédictions actuellement corrigées / avis soumis pendant la période.")
+    d.metric("Note moyenne des rapports",
+             f"{dashboard['average_rating']:.1f} / 5" if dashboard["ratings"] else "—",
+             help=f"Moyenne des {dashboard['ratings']} évaluation(s) envoyées pendant la période.")
     st.subheader("Répartition des opinions soumises")
     if dashboard["distribution"]:
         frame = pd.DataFrame(dashboard["distribution"])

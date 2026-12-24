@@ -54,7 +54,7 @@ def fit_review_model(train):
     return model
 
 
-def classify(model, comments):
+def classify(model, comments, *, use_rules=True):
     rows = [None] * len(comments)
     for view in ("plain", "symbols"):
         indexes = [i for i, text in enumerate(comments) if bool(SYMBOLS.search(text)) == (view == "symbols")]
@@ -71,7 +71,7 @@ def classify(model, comments):
             margins[:, classes.index("mixed")] += 0.2 + 0.6 * contrast
         # Relative margin scores are used for routing, never as calibrated probabilities.
         for i, scores in zip(indexes, softmax(margins, axis=1), strict=True):
-            signal = review_signal(comments[i]) if view == "plain" else None
+            signal = review_signal(comments[i]) if use_rules and view == "plain" else None
             label = signal or str(classifier.classes_[scores.argmax()])
             rows[i] = {"label": label, "score": float(scores.max()), "method": "rules" if signal else view}
     return rows

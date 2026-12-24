@@ -20,8 +20,14 @@ from threadpoolctl import threadpool_limits
 from src.config import RANDOM_SEED
 from src.datasets import load_dataset, split_dataset
 from src.experiment import OUTPUT, token_split
-from src.preprocessing import preprocess
+from src.preprocessing import preprocess, strip_mentions, strip_urls_html
 from src.review_language import aspects
+# Residue of HTML anchors in MYC comments (<a href=...>), the only markup token found in train tokens.
+MARKUP = frozenset({"href"})
+FOREIGN_FUNCTION_WORDS = frozenset(
+    "le la les de des du et est un une en pour que qui dans ce pas "
+    "the this you of and to is it in a i my".split()
+)
 
 
 def vectorize(texts, min_df=1):
@@ -75,8 +81,12 @@ def run(use_myc=True, output=OUTPUT):
     output.mkdir(parents=True, exist_ok=True)
     docs = load_dataset(use_myc=use_myc)
     train, _, _ = split_dataset(docs)
+    removed = MARKUP | FOREIGN_FUNCTION_WORDS
+    train = train.assign(cluster_text=[" ".join(token for token in token_split(text) if token not in removed)
+                                       for text in train["tokens"]])
+    train = train[train["cluster_text"].ne("")]
     sample = train.sample(n=min(900, len(train)), random_state=RANDOM_SEED)
-    encoder, matrix = vectorize(sample["tokens"], min_df=2)
+    encoder, matrix = vectorize(sample["cluster_text"], min_df=2)
     with threadpool_limits(limits=2):
         reduced = normalize(TruncatedSVD(n_components=40, random_state=RANDOM_SEED).fit_transform(matrix))
         rows, candidates = [], {}
@@ -96,10 +106,18 @@ def run(use_myc=True, output=OUTPUT):
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.5), layout="constrained")
     for name, ax in zip(("K-means", "CAH (Ward)"), axes):
         labels = candidates[name, selected_k]
-        for topic in describe(sample.index, labels, matrix, encoder.get_feature_names_out()):
+        order = sorted(set(labels), key=lambda label: list(labels).index(label))
+        for label, topic in zip(order, describe(sample.index, labels, matrix, encoder.get_feature_names_out()),
+                                strict=True):
+            members = np.flatnonzero(labels == label)
+            closest = members[np.argsort(-(reduced[members] @ reduced[members].mean(axis=0)))[:3]]
+            texts = [" ".join(strip_mentions(strip_urls_html(text)).split())[:100]
+                     for text in sample["text"].iloc[closest]]
             topics.append({
                 "algorithm": name, "theme": topic["theme_id"], "count": topic["count"],
-                "top_terms": ", ".join(topic["terms"]), "example_ids": ", ".join(topic["comment_ids"][:3]),
+                "top_terms": ", ".join(topic["terms"]),
+                "example_ids": ", ".join(str(doc) for doc in sample.index[closest]),
+                "example_texts": " | ".join(texts),
             })
         ax.scatter(*coordinates.T, c=labels, cmap="tab10", s=15, alpha=0.65)
         ax.set(title=f"{name}, k={selected_k}", xlabel="PC1", ylabel="PC2")
@@ -107,7 +125,8 @@ def run(use_myc=True, output=OUTPUT):
     plt.close(fig)
     fig, ax = plt.subplots(figsize=(10, 4), layout="constrained")
     dendrogram(tree, ax=ax, truncate_mode="lastp", p=24, show_leaf_counts=True)
-    ax.set(title="Ward dendrogram (last 24 branches)", ylabel="Merge distance")
+    ax.axhline((tree[-selected_k, 2] + tree[-selected_k + 1, 2]) / 2, color="black", linestyle="--")
+    ax.set(title=f"Ward dendrogram (last 24 merges), dashed line = cut at k={selected_k}", ylabel="Merge distance")
     fig.savefig(output / "ward_dendrogram.png", dpi=150)
     plt.close(fig)
     summary["selected_k"] = summary["k"].eq(selected_k)

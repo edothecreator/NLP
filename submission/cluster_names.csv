@@ -1,0 +1,11 @@
+algorithm,theme,proposed_name,basis
+K-means,T1,Arabizi blessings and praise,"terms lah, allah, 3lik, bravo, khoya; examples 'ya rabí ... salama', 'Tbarkalah 3lik bonne courage', 'Lah lah o ya rebi'"
+K-means,T2,Mixed / unclear,"terms علي, كلشي, صح, خير, البلاد, كوارث; examples disagree: natural disasters in Marrakech, 'فوجت علي', a comment on music"
+K-means,T3,Arabic prayers and condolences,"terms الله, ونعم, الوكيل, حسبي; examples 'الله يهدي مخلق', 'الله إرحمها', 'الله يصبرها'"
+K-means,T4,Mixed / unclear,"largest cluster (330); generic terms شي, والله, حتي, ما, المغرب, احسن; examples range from laughter ('ناري شحال ضحكت') to story comments"
+K-means,T5,Congratulations,"terms عليك, تبارك, فرحت; examples 'تباركله عليك', 'مبروك عليك الله يكمل عليك بالخير'"
+K-means,T6,La hawla expressions of dismay,"terms لا, الا, بالله, قوه, حول; all three examples contain 'لا حول ولا قوة الا بالله'"
+K-means,T7,First-time viewer praise,"terms اول, مره, برافو; examples 'اول مرة نكتب ليك تعليق', 'برافو ... اول مرة كنضحك', 'كثر من 100 مرة كنسمع ليه'"
+K-means,T8,Greetings and shout-outs,"terms واحد, شكون, تحيه, الخير, ابن; examples 'وجوه الخير ... ابن جرير', 'تحية لأي واحد', 'اش هداك الخير'"
+K-means,T9,Calls for justice,"terms الحق, ياخد, مسكينه, البنت; examples 'الله ياخد الحق', 'الله ياخد فيهم الحق', a comment on a girl and her mother"
+K-means,T10,Vocative invocations,"terms يا, ربي, الله; examples 'الله يشفيها يا حنان يا منان', 'أه منك يا دنيا', 'وراك يا صدام'"
