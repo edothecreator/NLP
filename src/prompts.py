@@ -7,7 +7,10 @@ AGENT = (
     "Never make decisions about people, access other data or invent reviews."
 )
 SYNTHESIS = (
+    "Rédige tout le rapport en français (summary, observation, recommendation). "
     "Write a concise French opinion report from the supplied review excerpts and tool outputs. "
+    "Give each finding a polarity (positive, negative, mixed or neutral) and cite only reviews whose "
+    "sentiment matches it. "
     "Use one short summary, up to two short findings, and one short recommendation. "
     "Distinguish praise and complaints and give a practical recommendation when supported. "
     "Use the exact C-number evidence IDs, with at least one valid ID per finding. "
@@ -22,6 +25,7 @@ ASSISTANT = (
     "Use an empty evidence list when refusing or when evidence is insufficient. Return the requested JSON."
 )
 BASELINE = (
+    "Rédige tout le rapport en français (summary, observation, recommendation). "
     "Write a concise French opinion report from this anonymized Darija product or service review batch. "
     "Use a brief summary, up to two short findings and a short suggestion when justified. "
     "Cite only the exact C-number IDs, and "

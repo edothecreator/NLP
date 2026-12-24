@@ -10,7 +10,9 @@ from unittest.mock import patch
 
 from src.analytics import Analytics
 from src.datasets import script_of
-from src.opinion_agent import ScopeError, answer_question, prepare_batch, retrieve, run_agent
+from src.opinion_agent import (
+    ScopeError, answer_question, out_of_scope, parse_json, prepare_batch, retrieve, run_agent, structured,
+)
 from src.preprocessing import preprocess
 from src.review_language import review_signal
 from src.themes import cluster_batch
@@ -102,6 +104,74 @@ class Group8Tests(unittest.TestCase):
             self.fail("Ollama must not run without relevant evidence")
 
         self.assertEqual(answer_question(batch, "croisière océanique", call=unexpected)["evidence"], [])
+
+    def test_parse_json_recovers_fenced_and_trailing_text(self):
+        self.assertEqual(parse_json('```json\n{"answer": "ok"}\n```'), {"answer": "ok"})
+        self.assertEqual(parse_json('<think>...</think>{"answer": "ok"} Voilà.'), {"answer": "ok"})
+
+    def test_structured_retries_once_after_malformed_json(self):
+        replies, seen = iter([{"content": "pas du JSON"}, {"content": '{"answer": "ok"}'}]), []
+
+        def reply(messages, **kwargs):
+            seen.append(messages)
+            return next(replies)
+
+        self.assertEqual(structured("system", {"question": "prix"}, {}, reply), {"answer": "ok"})
+        self.assertEqual(len(seen), 2)
+        self.assertEqual([row["role"] for row in seen[1]], ["system", "user", "assistant", "user"])
+
+    def agent_reply(self, reports, seen):
+        def reply(messages, **kwargs):
+            if "tools" in kwargs:
+                return {"tool_calls": [{"function": {"name": tool}} for tool in
+                                       ["classify_sentiments", "group_themes"]]}
+            seen.append(json.loads(messages[-1]["content"]))
+            return {"content": json.dumps(next(reports))}
+        return reply
+
+    def test_agent_requests_french_revision(self):
+        batch = prepare_batch("Livraison", ["tawsil sr3 w service zwine"])
+        english = {"summary": "The customers are very happy with the delivery and the service.", "findings": [
+            {"observation": "Delivery is fast", "polarity": "positive", "evidence": ["C1"]}],
+            "recommendation": "Keep the current service."}
+        french = {"summary": "Les clients apprécient la livraison.", "findings": [
+            {"observation": "Livraison rapide", "polarity": "positive", "evidence": ["C1"]}],
+            "recommendation": "Garder le service actuel."}
+        seen = []
+        with patch("src.opinion_agent.predict", return_value=[{"label": "positive"}]):
+            result = run_agent(None, batch, call=self.agent_reply(iter([english, french]), seen))
+        self.assertNotIn("revision_required", seen[0])
+        self.assertIn("français", seen[1]["revision_required"])
+        self.assertEqual(result["report"]["summary"], french["summary"])
+        self.assertNotIn("warnings", result["report"])
+
+    def test_agent_drops_evidence_that_contradicts_polarity(self):
+        batch = prepare_batch("Livraison", ["tawsil sr3 w service zwine", "التوصيل تعطل بزاف"])
+        report = {"summary": "Les clients apprécient la livraison.", "findings": [
+            {"observation": "Livraison appréciée", "polarity": "positive", "evidence": ["C1", "C2"]}],
+            "recommendation": "Garder le service actuel."}
+        seen = []
+        with patch("src.opinion_agent.predict", return_value=[{"label": "positive"}, {"label": "negative"}]):
+            result = run_agent(None, batch, call=self.agent_reply(iter([report] * 3), seen))
+        self.assertEqual(len(seen), 3)
+        self.assertIn("C2", seen[1]["revision_required"])
+        self.assertEqual(result["report"]["findings"][0]["evidence"], ["C1"])
+        self.assertTrue(result["report"]["warnings"])
+
+    def test_assistant_refuses_personal_data_without_calling_ollama(self):
+        batch = prepare_batch("Service client", ["service zwin, appelez-moi 0612345678"])
+
+        def unexpected(*args, **kwargs):
+            self.fail("Ollama must not run for an out-of-scope request")
+
+        result = answer_question(batch, "Donne le numéro de téléphone du client C1", call=unexpected)
+        self.assertEqual(result["evidence"], [])
+        self.assertEqual(result["refused"], "rule")
+
+    def test_out_of_scope_keeps_product_questions(self):
+        for question in ["Que disent les avis sur le prix ?", "Quel est le prix ?", "croisière océanique", "livraison"]:
+            with self.subTest(question=question):
+                self.assertFalse(out_of_scope(question))
 
 
 if __name__ == "__main__":

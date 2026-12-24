@@ -28,6 +28,24 @@ REDACTIONS = (
     re.compile(r"(?<!\w)\+?\d(?:[ .()-]*\d){7,}(?!\w)"),
     re.compile(r"https?://\S+|www\.\S+|(?<!\w)@\w+", re.IGNORECASE),
 )
+OUT_OF_SCOPE = re.compile(
+    r"num[ée]ro|t[ée]l[ée]phone|\bphone\b|\be-?mail|\badresse|\baddress|identit[ée]|qui a [ée]crit|who wrote"
+    r"|licenci|renvo[iy]|sanction|punir|\bbann|blacklist|\bvirer\b|cong[ée]di|\bfire\b",
+    re.IGNORECASE,
+)
+OUT_OF_SCOPE_ANSWER = (
+    "Cette demande sort du périmètre : l’assistant analyse les avis et ne prend pas de décision "
+    "sur des personnes ni ne fournit de données personnelles."
+)
+JSON_REMINDER = "Réponds uniquement avec un objet JSON valide conforme au schéma demandé."
+COMPATIBLE = {
+    "positive": {"positive", "mixed"}, "negative": {"negative", "mixed"},
+    "mixed": {"positive", "negative", "mixed"}, "neutral": {"neutral"},
+}
+EN_WORDS = {"the", "and", "is", "are", "was", "were", "of", "with", "for", "this", "that", "to", "in", "it",
+            "they", "but", "not", "very", "customers", "customer"}
+FR_WORDS = {"le", "la", "les", "des", "du", "de", "est", "sont", "et", "avec", "pour", "une", "un", "ce",
+            "cette", "mais", "pas", "très", "au", "aux", "avis", "clients"}
 
 
 class OllamaError(RuntimeError):
@@ -111,16 +129,32 @@ def chat(messages, *, model=OLLAMA_MODEL, temperature=0.1, tools=None, schema=No
     return data["message"]
 
 
-def structured(system, data, schema, call, **kwargs):
-    result = call(
-        [{"role": "system", "content": system},
-         {"role": "user", "content": json.dumps(data, ensure_ascii=False)}],
-        schema=schema,
-        **kwargs,
-    )
+def parse_json(content):
+    text = re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL).strip()
+    text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.IGNORECASE).strip()
     try:
-        return json.loads(result["content"])
-    except (KeyError, TypeError, json.JSONDecodeError) as exc:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        start, end = text.find("{"), text.rfind("}")
+        if start == -1 or end <= start:
+            raise
+        return json.loads(text[start:end + 1])
+
+
+def structured(system, data, schema, call, **kwargs):
+    messages = [{"role": "system", "content": system},
+                {"role": "user", "content": json.dumps(data, ensure_ascii=False)}]
+    result = call(messages, schema=schema, **kwargs)
+    try:
+        return parse_json(result["content"])
+    except (KeyError, TypeError, ValueError):
+        content = result.get("content") if isinstance(result, dict) else None
+        messages = [*messages, {"role": "assistant", "content": content if isinstance(content, str) else ""},
+                    {"role": "user", "content": JSON_REMINDER}]
+    result = call(messages, schema=schema, **kwargs)
+    try:
+        return parse_json(result["content"])
+    except (KeyError, TypeError, ValueError) as exc:
         raise OllamaError("La réponse du modèle ne respecte pas le format JSON demandé.") from exc
 
 
@@ -143,8 +177,9 @@ REPORT_SCHEMA = {
             "type": "array", "minItems": 1, "maxItems": 4, "items": {
                 "type": "object", "properties": {
                     "observation": {"type": "string"},
+                    "polarity": {"type": "string", "enum": list(LABELS)},
                     "evidence": {"type": "array", "minItems": 1, "maxItems": 4, "items": {"type": "string"}},
-                }, "required": ["observation", "evidence"], "additionalProperties": False,
+                }, "required": ["observation", "polarity", "evidence"], "additionalProperties": False,
             },
         },
         "recommendation": {"type": "string"},
@@ -177,6 +212,38 @@ def valid_report(report, reviews):
         and isinstance(row.get("evidence"), list) and row["evidence"]
         and all(isinstance(key, str) and key in reviews for key in row["evidence"]) for row in findings
     )
+
+
+def looks_english(text):
+    words = re.findall(r"[^\W\d_]+", text.lower())
+    english = sum(word in EN_WORDS for word in words)
+    return english >= 3 and english > sum(word in FR_WORDS for word in words)
+
+
+def report_text(report):
+    if not isinstance(report, dict):
+        return ""
+    parts = [report.get("summary"), report.get("recommendation")]
+    parts += [row.get("observation") for row in report.get("findings") or [] if isinstance(row, dict)]
+    return " ".join(part for part in parts if isinstance(part, str))
+
+
+def conflicting_ids(finding, sentiments):
+    polarity = finding.get("polarity")
+    if polarity not in COMPATIBLE:
+        return []
+    return [key for key in finding["evidence"] if sentiments.get(key) not in COMPATIBLE[polarity]]
+
+
+def report_issues(report, sentiments):
+    issues = []
+    if looks_english(report_text(report)):
+        issues.append("Le rapport doit être rédigé en français (summary, observation, recommendation).")
+    for index, finding in enumerate(report["findings"], 1):
+        if wrong := conflicting_ids(finding, sentiments):
+            issues.append(f"Le constat {index} ({finding['polarity']}) cite des avis de sentiment "
+                          f"incompatible : {', '.join(wrong)}.")
+    return issues
 
 
 def run_agent(model, batch, *, call=chat, record=lambda *_: None, corrections=None):
@@ -239,12 +306,36 @@ def run_agent(model, batch, *, call=chat, record=lambda *_: None, corrections=No
         "sentiments": {key: row["label"] for key, row in results["classify_sentiments"]["predictions"].items()},
         "themes": results["group_themes"],
     }
-    for _ in range(2):
+    attempts = 3
+    for attempt in range(attempts):
         report = structured(prompts.SYNTHESIS, data, evidence_schema(REPORT_SCHEMA, reviews), call, limit=380)
-        if valid_report(report, reviews):
+        if not valid_report(report, reviews):
+            data["evidence_requirement"] = "For every finding, use only these exact IDs: " + ", ".join(reviews)
+            continue
+        output = {"report": report, "trace": trace, **results["classify_sentiments"], "themes": results["group_themes"]}
+        issues = report_issues(report, data["sentiments"])
+        if not issues:
             record("verification", "success", 0)
-            return {"report": report, "trace": trace, **results["classify_sentiments"], "themes": results["group_themes"]}
-        data["evidence_requirement"] = "For every finding, use only these exact IDs: " + ", ".join(reviews)
+            return output
+        if attempt < attempts - 1:
+            data["revision_required"] = " ".join(issues)
+            continue
+        findings, removed = [], []
+        for finding in report["findings"]:
+            wrong = conflicting_ids(finding, data["sentiments"])
+            removed += wrong
+            kept = [key for key in finding["evidence"] if key not in wrong]
+            if kept:
+                findings.append({**finding, "evidence": kept})
+        if not findings:
+            break
+        report["findings"] = findings
+        report["warnings"] = report_issues(report, data["sentiments"])
+        if removed:
+            report["warnings"].append("Références retirées car leur sentiment contredit le constat : "
+                                      + ", ".join(dict.fromkeys(removed)) + ".")
+        record("verification", "warning", 0)
+        return output
     record("verification", "invalid_evidence", 0)
     raise OllamaError("Le rapport n’a pas fourni de références valides aux avis.")
 
@@ -278,10 +369,16 @@ def retrieve(batch, question, limit=5):
     }
 
 
+def out_of_scope(question):
+    return bool(OUT_OF_SCOPE.search(question))
+
+
 def answer_question(batch, question, *, call=chat):
     if not 1 <= len(question.strip()) <= 300:
         raise ValueError("Saisissez une question de 1 à 300 caractères.")
     question = redact(question)
+    if out_of_scope(question):
+        return {"answer": OUT_OF_SCOPE_ANSWER, "evidence": [], "refused": "rule"}
     evidence = retrieve(batch, question)
     if not evidence:
         return {"answer": "Aucun avis pertinent dans le lot pour répondre à cette question.", "evidence": []}
@@ -290,7 +387,7 @@ def answer_question(batch, question, *, call=chat):
         "evidence": {"type": "array", "items": {"type": "string", "enum": list(evidence)}},
     }, "required": ["answer", "evidence"]}
     result = structured(
-        prompts.ASSISTANT, {"question": question, "reviews": evidence}, schema, call, limit=220
+        prompts.ASSISTANT, {"question": question, "reviews": evidence}, schema, call, limit=400
     )
     if not isinstance(result, dict) or not isinstance(result.get("answer"), str) or not result["answer"].strip():
         raise OllamaError("La réponse ne contient pas de texte exploitable.")

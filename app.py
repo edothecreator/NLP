@@ -13,8 +13,8 @@ from src.config import PROJECT_ROOT
 from src.datasets import LABELS
 from src.experiment import MODEL_PATH, OUTPUT, load_model
 from src.opinion_agent import (
-    OLLAMA_MODEL, OllamaError, answer_question, classical_analysis, ollama_ready, prepare_batch,
-    redact, retrieve, run_agent,
+    OLLAMA_MODEL, OUT_OF_SCOPE_ANSWER, OllamaError, answer_question, classical_analysis, ollama_ready,
+    out_of_scope, prepare_batch, redact, retrieve, run_agent,
 )
 
 SENTIMENTS = {"negative": "Négatif", "neutral": "Neutre", "positive": "Positif", "mixed": "Mitigé"}
@@ -264,18 +264,21 @@ def show_questions(db, current, ready):
         if not question.strip():
             st.warning("Saisissez une question.")
             return
-        matches = retrieve(batch, redact(question))
-        response = {"answer": "Aucun avis pertinent trouvé.", "evidence": []}
-        if matches:
-            response = {"answer": "Avis trouvés dans le lot", "evidence": list(matches)}
-            if ready:
-                with st.spinner("Lecture des avis correspondants…"):
-                    try:
-                        generated = answer_question(batch, question)
-                        if generated["evidence"]:
-                            response = generated
-                    except OllamaError:
-                        st.info("La génération a échoué. Voici les avis correspondants.")
+        if out_of_scope(redact(question)):
+            response = {"answer": OUT_OF_SCOPE_ANSWER, "evidence": [], "refused": "rule"}
+        else:
+            matches = retrieve(batch, redact(question))
+            response = {"answer": "Aucun avis pertinent trouvé.", "evidence": []}
+            if matches:
+                response = {"answer": "Avis trouvés dans le lot", "evidence": list(matches)}
+                if ready:
+                    with st.spinner("Lecture des avis correspondants…"):
+                        try:
+                            generated = answer_question(batch, question)
+                            if generated["evidence"]:
+                                response = generated
+                        except OllamaError:
+                            st.info("La génération a échoué. Voici les avis correspondants.")
         st.session_state.assistant_response = response
     if response := st.session_state.get("assistant_response"):
         st.text(response["answer"])
@@ -292,6 +295,8 @@ def render_evidence(batch, keys, expanded=False):
 def show_report(db, output, batch_id, mode):
     report = output["report"]
     st.text(report["summary"])
+    for warning in report.get("warnings", []):
+        st.warning(warning)
     evidence = []
     for finding in report["findings"]:
         st.text(f"{finding['observation']}  [{', '.join(finding['evidence'])}]")
