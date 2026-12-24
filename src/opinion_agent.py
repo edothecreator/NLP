@@ -348,10 +348,12 @@ def run_agent(model, batch, *, call=chat, record=lambda *_: None, corrections=No
             return output
         if attempt < attempts - 1:
             if echoes_feedback(report_text(report)):
-                # The model copied the feedback into the report: retry without it.
-                data.pop("revision_required", None)
-            else:
+                # The model copied the feedback into the report: resend only the other issues.
+                issues = issues[1:]
+            if issues:
                 data["revision_required"] = " ".join(issues)
+            else:
+                data.pop("revision_required", None)
             continue
         findings, removed = [], []
         for finding in report["findings"]:

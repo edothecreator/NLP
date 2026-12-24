@@ -182,11 +182,14 @@ const demoValues = [
   [count(evidence.dashboard.batches), "Lots analysés"],
   [count(evidence.dashboard.predictions), "Avis soumis"],
   [percent(evidence.dashboard.correction_rate), "Taux de correction"],
+  [evidence.dashboard.ratings ? Number(evidence.dashboard.average_rating).toLocaleString("fr-FR", {
+    minimumFractionDigits: 1, maximumFractionDigits: 1,
+  }) : "—", "Note moyenne", "Note moyenne sur 5"],
 ];
-for (const [index, [value, label]] of demoValues.entries()) {
-  const x = 75 + index * 388;
-  box(analytics, label, value, x, 240, 350, 90, { fontSize: "50pt", bold: true, color: teal });
-  box(analytics, "Metric description", label, x, 345, 350, 52, { fontSize: "21pt" });
+for (const [index, [value, label, description = label]] of demoValues.entries()) {
+  const x = 75 + index * 290;
+  box(analytics, label, value, x, 240, 260, 90, { fontSize: "50pt", bold: true, color: teal });
+  box(analytics, "Metric description", description, x, 345, 260, 52, { fontSize: "21pt" });
 }
 feature(analytics, "Parcours de démonstration", "Analyser le lot, consulter le rapport, corriger un avis, vérifier les événements.",
   75, 480, 620);

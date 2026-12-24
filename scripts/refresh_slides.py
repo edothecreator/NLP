@@ -8,9 +8,11 @@ matrix and cluster pictures with the current submission/figures files. It adds n
 """
 from __future__ import annotations
 import json
+from copy import deepcopy
 from pathlib import Path
 from PIL import Image
 from pptx import Presentation
+from pptx.oxml.ns import qn
 
 ROOT = Path(__file__).resolve().parents[1]
 SUBMISSION = ROOT / "submission"
@@ -19,6 +21,11 @@ EMU = 9525  # EMU per pixel of the 1280 x 720 layout used by build_slides.mjs
 # Picture boxes passed to picture() in build_slides.mjs (left, top, width, height in pixels).
 PICTURES = {3: ("selected_confusion_matrix.png", (545, 180, 650, 482)),
             4: ("theme_clusters.png", (75, 207, 1130, 410))}
+# Slide 7 demo KPIs, laid out in four columns as in build_slides.mjs.
+RATING = "Note moyenne"
+KPIS = ("Lots analysés", "Avis soumis", "Taux de correction", RATING)
+KPI_LABELS = {RATING: "Note moyenne sur 5"}
+KPI_STEP, KPI_WIDTH = 290, 260
 
 
 def count(value):
@@ -71,8 +78,41 @@ def texts(evidence, model):
             "Lots analysés": [count(dashboard["batches"])],
             "Avis soumis": [count(dashboard["predictions"])],
             "Taux de correction": [percent(dashboard["correction_rate"])],
+            RATING: [rating(dashboard)],
         },
     }
+
+
+def rating(dashboard):
+    if not dashboard["ratings"]:
+        return "—"
+    return f"{float(dashboard['average_rating']):.1f}".replace(".", ",")
+
+
+def dashboard_layout(slide):
+    """Lay slide 7 out as four demo KPIs, adding the average rating pair once (idempotent)."""
+    shapes = list(slide.shapes)
+    if not any(shape.name == RATING for shape in shapes):
+        value = next(index for index, shape in enumerate(shapes) if shape.name == "Taux de correction")
+        next_id = max(shape.shape_id for shape in shapes) + 1
+        anchor = shapes[value + 1]._element
+        for offset, source in enumerate(shapes[value:value + 2]):
+            copy = deepcopy(source._element)
+            properties = copy.nvSpPr.cNvPr
+            properties.set("id", str(next_id + offset))
+            if offset == 0:
+                properties.set("name", RATING)
+            for extension in properties.findall(qn("a:extLst")):
+                properties.remove(extension)
+            anchor.addnext(copy)
+            anchor = copy
+        shapes = list(slide.shapes)
+    values = [shape for shape in shapes if shape.name in KPIS]
+    for index, shape in enumerate(values):
+        description = shapes[shapes.index(shape) + 1]
+        for box in (shape, description):
+            box.left, box.width = (75 + index * KPI_STEP) * EMU, KPI_WIDTH * EMU
+        set_text(description, KPI_LABELS.get(shape.name, shape.name))
 
 
 def set_text(shape, value):
@@ -118,6 +158,7 @@ def main():
     model = json.loads((SUBMISSION / "results" / "environment.json").read_text(encoding="utf-8"))["ollama_model"]
     deck = Presentation(DECK)
     slides = list(deck.slides)
+    dashboard_layout(slides[6])
     for number, values in texts(evidence, model).items():
         for name, strings in values.items():
             shapes = targets(slides[number - 1], name)

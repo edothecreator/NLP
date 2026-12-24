@@ -226,6 +226,22 @@ class Group8Tests(unittest.TestCase):
         self.assertNotIn("revision_required", seen[1])
         self.assertEqual(result["report"]["findings"][0]["observation"], "La livraison est rapide.")
 
+    def test_agent_resends_pending_issues_after_echo(self):
+        batch = prepare_batch("Livraison", ["tawsil sr3 w service zwine", "التوصيل تعطل بزاف"])
+        echoed = {"summary": "Les clients apprécient la livraison.", "findings": [
+            {"observation": "Le constat 1 (positive) cite des avis de sentiment incompatible : C2.",
+             "polarity": "positive", "evidence": ["C1", "C2"]}], "recommendation": "Garder le service actuel."}
+        fixed = {"summary": "Les clients apprécient la livraison.", "findings": [
+            {"observation": "La livraison est rapide.", "polarity": "positive", "evidence": ["C1"]}],
+            "recommendation": "Garder le service actuel."}
+        seen = []
+        with patch("src.opinion_agent.predict", return_value=[{"label": "positive"}, {"label": "negative"}]):
+            result = run_agent(None, batch, call=self.agent_reply(iter([echoed, fixed]), seen))
+        self.assertIn("C2", seen[1]["revision_required"])
+        self.assertNotIn("consigne", seen[1]["revision_required"])
+        self.assertEqual(result["report"]["findings"][0]["evidence"], ["C1"])
+        self.assertNotIn("warnings", result["report"])
+
 
 if __name__ == "__main__":
     unittest.main()
