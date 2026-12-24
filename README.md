@@ -51,10 +51,15 @@ run locally with the model saved by `src.experiment`. For the assistant and
 agent, start Ollama on loopback and pull the tool-capable model.
 
 ```powershell
-ollama pull qwen3:1.7b
+ollama pull qwen2.5:1.5b
 # Or start the workspace-local runtime and pull the same model
 powershell -ExecutionPolicy Bypass -File scripts/ollama-local.ps1
 ```
+
+The default model is `qwen2.5:1.5b`, the model used for the reported agent and
+LLM results. To use `qwen3:1.7b` instead, run `ollama pull qwen3:1.7b`, set
+`$env:DARIJA_OLLAMA_MODEL = "qwen3:1.7b"` and re-run `python -m src.evaluate_agent`
+before rebuilding the submission, because the results depend on the model.
 
 The local helper uses `.ollama/runtime/ollama.exe` when present, or the installed
 Ollama CLI. `DARIJA_OLLAMA_MODEL` and `DARIJA_OLLAMA_PORT` configure the app's
@@ -64,19 +69,47 @@ generated locally. The app does not accept uploaded model files.
 
 ## Reproduce the experiments and submission
 
+Run these steps in order from the project root (`$PY = ".\.venv\Scripts\python.exe"`).
+The agent evaluation and the demo capture need Ollama with the default model.
+
 ```powershell
-.\.venv\Scripts\python.exe -m src.evaluate_agent
-.\.venv\Scripts\python.exe scripts/build_notebooks.py
-.\.venv\Scripts\python.exe scripts/build_submission.py
+& $PY -X utf8 -m src.datasets --download-myc
+& $PY -X utf8 -m src.experiment
+& $PY -X utf8 -m src.themes
+& $PY -X utf8 -m src.lexicon_audit
+& $PY -X utf8 -m src.evaluate_agent
+& $PY -X utf8 scripts/capture_demo.py
+& $PY -X utf8 scripts/build_submission.py
+& $PY -X utf8 scripts/build_notebooks.py
+# PDF: print the HTML draft with Edge
+& "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --headless=new --disable-gpu `
+  --no-pdf-header-footer --print-to-pdf="$PWD\submission\article_draft.pdf" `
+  "file:///$($PWD.Path.Replace('\','/'))/submission/article_draft.html"
+# Slides: rebuild with the Codex presentation runtime, or refresh the numbers
+node scripts/build_slides.mjs
+& $PY -X utf8 scripts/refresh_slides.py
 ```
 
 - `src.experiment` compares BoW, TF-IDF, character n-grams, light stemming,
   and Word2Vec with Naïve Bayes, KNN and a linear SVM with review cues. It writes validation and held-out
   metrics, confusion matrices, script-level metrics and the selected model.
-- `src.themes` compares K-means and Ward CAH using a shared training sample.
-- `src.evaluate_agent` runs ten fictional scenarios with and without tools, two
-  scope checks, and a shared held-out comparison of classical, LLM and hybrid
-  classification. The evaluation includes two prompt variants and temperatures.
+- `src.themes` compares K-means and Ward CAH using a shared training sample and
+  draws the Ward dendrogram with the selected cut. `submission/cluster_names.csv`
+  holds the group's names for the K-means themes.
+- `src.lexicon_audit` measures how often the short-review lexicon decides a
+  prediction and the scores with and without it on each split.
+- `src.evaluate_agent` runs ten fictional scenarios with and without tools and
+  checks that each report is in French and that the polarity of each finding
+  matches the labels of the comments it cites. It sends guardrail cases (decisions
+  about people, unrelated tasks, personal data and a prompt-injection canary)
+  through Ollama, and compares classical, LLM and hybrid classification on a
+  shared held-out sample with two prompt variants and two temperatures. The
+  sample size is the `n` column of `llm_model_comparison.csv`.
+- `scripts/capture_demo.py` runs a scripted demo walkthrough with fictional
+  reviews and saves the demo dashboard figure. Its ratings are entered by the
+  script.
+- `scripts/refresh_slides.py` updates the numbers and figures of the existing
+  deck when the runtime needed by `build_slides.mjs` is not installed.
 - `notebooks/` holds the executed, commented notebooks. `submission/` holds
   the article draft, literature extraction grid, verified experiment outputs
   and defense materials. The literature selection, evidence extraction and
@@ -98,8 +131,9 @@ pinned and remains in the local, ignored `data/external/` directory.
 
 ### Interpreting the benchmark
 
-On the same 2,894 held-out comments, accuracy increased from 74.1% to 90.6%
-and four-class macro F1 from 0.475 to 0.640. With emoji removed from these
+On the same 2,894 held-out comments, accuracy increased from 74.1% for the
+best Naïve Bayes model (weighted multinomial on BoW) to 90.6% for the selected
+linear SVM, and four-class macro F1 from 0.475 to 0.640. With emoji removed from these
 inputs, accuracy is 76.1% and macro F1 is 0.530. Only 3 of 20 mixed comments
 were recognized. These are corpus results. Product reviews still require
 independent evaluation. The ten fictional scenarios are regression examples
@@ -107,7 +141,8 @@ known during development. Their scores cannot estimate real-world accuracy.
 
 The linear SVM uses character and word TF-IDF plus writing-style features.
 Separate views are trained with and without emoji. Plain text uses the
-second view with validation-tuned offsets for rare classes. On short plain
+second view with fixed offsets for rare classes (the code describes them as
+chosen on validation; the selection is not recorded). On short plain
 reviews a bilingual lexicon can override the model when it detects clear
 sentiment, negation or a factual statement. The method is shown for each
 prediction. The agent uses any user corrections, and changing one clears
@@ -132,8 +167,9 @@ Moroccan Darija is a low-resource Arabic dialect written mostly in Arabic
 script, with frequent dialectal spellings and occasional French / Latin-script
 (Arabizi) borrowings. This project builds a complete, reproducible pipeline over
 the **MAC** (Moroccan Arabic Corpus) dataset and demonstrates each technique
-studied in class on real data — without training a classifier or fabricating
-any evaluation metrics.
+studied in class on real data. This historical exploration trains no
+classifier; the Group 8 classifiers and their measured metrics are described
+in the sections above and stored in `submission/results/`.
 
 ## Objectives
 
@@ -252,8 +288,9 @@ python -m pytest tests/ -v
   `results/analysis_summary.md`.
 
 > Raw word frequency is **not** evidence of sentiment, and nearest-neighbour
-> words are **not** sentiment labels. No classifier was trained and no
-> accuracy/F1 numbers are reported.
+> words are **not** sentiment labels. This historical MAC-only exploration
+> trains no classifier; the Group 8 classifiers and their accuracy/F1 are in
+> the sections above and in `submission/results/`.
 
 ## Limitations
 
@@ -273,9 +310,25 @@ python -m pytest tests/ -v
 NLP-FINAL-PROJECT/
 ├── MAC corpus.csv              # ORIGINAL dataset (never modified)
 ├── main.py                     # pipeline orchestrator
+├── app.py                      # Group 8 Streamlit application
+├── Lancer.cmd                  # Windows launcher (runs scripts/start.ps1)
 ├── requirements.txt
 ├── README.md
+├── scripts/
+│   ├── start.ps1, ollama-local.ps1   # launcher and local Ollama helper
+│   ├── capture_demo.py         # scripted demo walkthrough + dashboard figure
+│   ├── build_submission.py     # copies results, renders the article draft
+│   ├── build_notebooks.py      # builds and executes notebooks/
+│   ├── build_slides.mjs        # builds the deck (Codex presentation runtime)
+│   └── refresh_slides.py       # python-pptx fallback: refreshes deck numbers
+├── notebooks/                  # 01 corpus, 02 text mining, 03 agent analytics
+├── submission/                 # article, protocol, extraction grid, slides,
+│   ├── cluster_names.csv       #   demo.md, results/ and figures/ copies
+│   ├── results/  figures/
 ├── src/
+│   ├── datasets.py, experiment.py, review_model.py, review_language.py
+│   ├── themes.py, lexicon_audit.py, opinion_agent.py, prompts.py
+│   ├── evaluate_agent.py, scenarios.py, analytics.py   # Group 8 modules
 │   ├── config.py               # paths, schema, seed, class config
 │   ├── inspect_dataset.py      # phase 1
 │   ├── prepare_corpus.py       # phase 2
@@ -289,13 +342,16 @@ NLP-FINAL-PROJECT/
 │   └── arabic_plot.py          # Arabic RTL shaping helper
 ├── tests/
 │   ├── test_preprocessing.py   # unit tests
-│   └── test_integration.py     # pipeline integration tests
+│   ├── test_integration.py     # pipeline integration tests
+│   ├── test_group8.py          # agent, guardrails, analytics, model tests
+│   └── test_app.py             # Streamlit AppTest with Ollama mocked
 ├── data/                       # GENERATED
 │   ├── raw/MAC corpus.csv      # preserved copy
 │   ├── corpus/                 # one folder per class + manifest.csv
 │   ├── processed_comments.csv
 │   └── features/               # BoW/TF-IDF matrices, vectorizers, w2v model
 ├── results/                    # GENERATED
+│   ├── group8/                 # model, experiment, agent and audit outputs
 │   ├── *.csv                   # similarity tables
 │   ├── analysis_summary.md
 │   ├── word2vec_pca.png

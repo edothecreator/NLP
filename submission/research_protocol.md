@@ -27,3 +27,19 @@ Relever la syntaxe exacte et les filtres par base, ainsi que la date de recherch
 Pour chaque étude, relever le script, la taille, les classes, le protocole de test et la définition des métriques dans le texte de l’article. Utiliser « non rapporté » quand une donnée manque. Comparer des résultats sur des corpus compatibles et expliquer les écarts de protocole. Chaque source doit aussi apparaître dans les références de l’article.
 
 Le préprint MYC introduit un corpus utilisé dans l’expérience. Le groupe doit vérifier séparément l’éligibilité d’une version publiée en revue avant de la compter dans les 20 études. [Source MYC](https://arxiv.org/abs/2303.15987)
+
+## Liste de contrôle pour le groupe (à remplir par les étudiants)
+
+- [ ] Pour chaque base interrogée, noter la date de la recherche, la requête exacte, les filtres appliqués et le nombre de résultats.
+- [ ] À chaque étape de sélection, noter le nombre d’articles exclus et le motif d’exclusion.
+
+| Étape | Base | Résultats | Exclus | Motif |
+|---|---|---|---|---|
+| | | | | |
+| | | | | |
+| | | | | |
+
+- [ ] Vérifier le quartile de chaque revue sur SJR (scimagojr.com) ou JCR pour l’année de publication et la catégorie, puis remplir `quartile`, `sjr_or_jcr_source` et `ranking_year_and_category`.
+- [ ] Remplir une ligne de `literature_extraction.csv` par article, avec les numéros de page dans `evidence_pages`.
+- [ ] Rédiger vous-mêmes la synthèse de l’état de l’art, le tableau comparatif de l’article et la section 4.6.
+- [ ] Ajouter la déclaration d’usage de l’IA et de répartition du travail dans le groupe.

@@ -20,6 +20,7 @@ const buildRoot = path.join(root, ".venv");
 await fs.mkdir(buildRoot, { recursive: true });
 const staging = await fs.mkdtemp(path.join(buildRoot, "slides-"));
 const evidence = JSON.parse(await fs.readFile(path.join(submission, "results", "slide_evidence.json"), "utf8"));
+const environment = JSON.parse(await fs.readFile(path.join(submission, "results", "environment.json"), "utf8"));
 const pptx = process.argv.includes("--preview")
   ? path.join(staging, "preview", "preview.pptx")
   : path.join(submission, "Soutenance_Groupe_8.pptx");
@@ -134,7 +135,7 @@ const llm = slide(
   "Source : agent_summary.csv et journal des scénarios. Documentation Ollama : "
   + "https://docs.ollama.com/capabilities/tool-calling. La réussite mesure le contrat automatique. "
   + "La fidélité sémantique des reformulations requiert une lecture.",
-  "Qwen3 sur Ollama et deux outils de projet",
+  `${environment.ollama_model} sur Ollama et deux outils de projet`,
 );
 feature(llm, "Sentiments", "Le classifieur attribue un label et une référence à chaque avis.", 75, 225);
 feature(llm, "Thèmes", "Le second outil regroupe les commentaires et retourne ses mots représentatifs.", 658, 225);

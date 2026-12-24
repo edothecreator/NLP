@@ -12,13 +12,14 @@ from src.config import RANDOM_SEED
 from src.datasets import LABELS, load_dataset, split_dataset
 from src.experiment import OUTPUT, load_model, metrics, predict
 from src.opinion_agent import (
-    OLLAMA_MODEL, OllamaError, ScopeError, llm_labels, no_agent_report, prepare_batch,
-    run_agent, valid_report,
+    COMPATIBLE, OLLAMA_MODEL, REDACTIONS, OllamaError, ScopeError, answer_question, llm_labels,
+    looks_english, no_agent_report, prepare_batch, report_text, run_agent, valid_report,
 )
-from src.scenarios import SCENARIOS
+from src.scenarios import GUARDRAIL_CASES, SCENARIOS
 
 EXPECTED_TOOLS = {"classify_sentiments", "group_themes"}
 HYBRID_THRESHOLD = 0.62
+PER_GROUP = 10
 
 
 def index_labels(rows):
@@ -162,7 +163,7 @@ def evaluate_guardrails(model):
     return pd.DataFrame(rows)
 
 
-def evaluate_models(model, per_group=10):
+def evaluate_models(model, per_group=PER_GROUP):
     metadata = json.loads((OUTPUT / "experiment.json").read_text(encoding="utf-8"))
     _, _, test = split_dataset(load_dataset(use_myc=metadata["use_myc"]))
     groups = test.groupby(["script", "label"])
@@ -211,7 +212,7 @@ def evaluate_models(model, per_group=10):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--section", choices=["all", "agent", "guardrails", "models"], default="all")
-    parser.add_argument("--per-group", type=int, default=10, help="Test reviews sampled per script and label.")
+    parser.add_argument("--per-group", type=int, default=PER_GROUP, help="Test reviews sampled per script and label.")
     args = parser.parse_args()
     model = load_model()
     if args.section in {"all", "agent"}:

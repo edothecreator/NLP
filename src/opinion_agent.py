@@ -20,7 +20,7 @@ from src.preprocessing import preprocess
 from src.review_language import search_text
 from src.themes import cluster_batch, vectorize
 
-OLLAMA_MODEL = os.environ.get("DARIJA_OLLAMA_MODEL", "qwen3:1.7b")
+OLLAMA_MODEL = os.environ.get("DARIJA_OLLAMA_MODEL", "qwen2.5:1.5b")
 MAX_COMMENTS = 30
 MAX_COMMENT_LENGTH = 400
 REDACTIONS = (

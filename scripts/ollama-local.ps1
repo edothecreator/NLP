@@ -1,4 +1,4 @@
-param([string]$Model = "qwen3:1.7b", [int]$Port = 11434)
+param([string]$Model = "qwen2.5:1.5b", [int]$Port = 11434)
 
 $ErrorActionPreference = "Stop"
 $ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path

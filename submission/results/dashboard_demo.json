@@ -1,8 +1,10 @@
 {
-  "batches": 5,
-  "predictions": 30,
-  "corrected": 3,
-  "correction_rate": 0.1,
+  "batches": 3,
+  "predictions": 18,
+  "corrected": 0,
+  "correction_rate": 0.0,
+  "ratings": 3,
+  "average_rating": 4.0,
   "distribution": [
     {
       "sentiment": "mixed",
@@ -10,72 +12,52 @@
     },
     {
       "sentiment": "negative",
-      "count": 6
+      "count": 3
     },
     {
       "sentiment": "neutral",
-      "count": 6
+      "count": 3
     },
     {
       "sentiment": "positive",
-      "count": 15
+      "count": 9
     }
   ],
   "usage": [
     {
       "feature": "agent",
       "name": "agent_step",
-      "count": 16
-    },
-    {
-      "feature": "analysis",
-      "name": "analysis_submit",
-      "count": 5
+      "count": 12
     },
     {
       "feature": "agent",
       "name": "agent_rating",
-      "count": 4
+      "count": 3
     },
     {
       "feature": "agent",
       "name": "agent_start",
-      "count": 4
+      "count": 3
     },
     {
       "feature": "agent",
       "name": "agent_success",
-      "count": 4
+      "count": 3
+    },
+    {
+      "feature": "analysis",
+      "name": "analysis_submit",
+      "count": 3
     },
     {
       "feature": "assistant",
       "name": "assistant_query",
-      "count": 4
-    },
-    {
-      "feature": "analysis",
-      "name": "prediction_correction",
       "count": 3
-    },
-    {
-      "feature": "dashboard",
-      "name": "page_view",
-      "count": 3
-    },
-    {
-      "feature": "agent",
-      "name": "page_view",
-      "count": 2
     },
     {
       "feature": "analysis",
       "name": "page_view",
-      "count": 2
-    },
-    {
-      "feature": "models",
-      "name": "page_view",
-      "count": 2
+      "count": 1
     }
   ]
 }

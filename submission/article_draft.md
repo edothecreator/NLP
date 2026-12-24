@@ -5,11 +5,11 @@
 MODNIBI MOUAD and MOHAMED ELKHANFAF  
 FST Marrakech · IRSI 3 · NLP & Web Analytics · 2026–2027
 
-**Working draft. The group’s literature review and comparative discussion are pending.**
+**Draft. Section 2 (State of the Art), the comparison with the literature, the reference list and the AI/collaboration disclosure are pending and are the group’s own work.**
 
 ## Abstract
 
-We implemented a platform for exploring short Moroccan Darija opinions in Arabic, Latin and mixed script. The experimental corpus combines dialectal records from the Moroccan Arabic Corpus (MAC) with the Moroccan YouTube Corpus (MYC). It retains negative, neutral, positive and mixed sentiment labels. We compare Naïve Bayes and K-nearest neighbors across sparse and dense representations and use K-means and hierarchical clustering to explore themes. The test split contains **2,894** opinions. The classical model selected on validation reaches **90.6% accuracy** and **0.640 macro F1**. An Ollama agent calls classification and clustering tools to generate reports linked to original comments. A Streamlit interface logs anonymous interaction and correction events. Coverage varies by source, script and sentiment.
+We implemented a platform for exploring short Moroccan Darija opinions in Arabic, Latin and mixed script. The experimental corpus combines dialectal records from the Moroccan Arabic Corpus (MAC) with the Moroccan YouTube Corpus (MYC). It retains negative, neutral, positive and mixed sentiment labels. We compare Naïve Bayes (multinomial, weighted multinomial and Gaussian), cosine K-nearest neighbors and a majority baseline across bag-of-words, word TF-IDF, character TF-IDF, stemmed TF-IDF and Word2Vec representations. We also train a class-weighted linear SVM on word and character TF-IDF with a short-review lexicon override, and validation macro F1 selected this model. The test split contains **2,894** opinions. The selected model reaches **90.6% accuracy** and **0.640 macro F1**; with emoji removed from the same test inputs it reaches 76.1% accuracy and 0.530 macro F1. K-means and hierarchical clustering explore themes. An Ollama agent calls classification and clustering tools to generate reports linked to original comments. A Streamlit interface logs anonymous interaction and correction events. Coverage varies by source, script and sentiment.
 
 **Keywords** — Moroccan Darija, sentiment analysis, Arabizi, code-switching, topic discovery, tool calling, online reputation
 
@@ -28,6 +28,31 @@ The work joins preprocessing, held-out classification, unsupervised clustering, 
 **Section for the authors’ synthesis of 20 verified Q1–Q3 journal articles.** The companion extraction grid records the research question, corpus, methods, measured outcomes, contributions and limitations for each chosen paper. The research protocol records the search query and selection criteria. The final section should compare corpus and evaluation conditions before interpreting differences in scores, and identify how the present project addresses a specific gap.
 
 The experiments use MAC and MYC as data sources [1, 2]. The MYC dataset publication describes annotated Arabic- and Latin-script Moroccan comments [2]. The journal review uses its own inclusion criteria and evidence table.
+
+| # | Reference | Journal | Quartile (SJR/JCR) | Year | Corpus and script | Methods | Best reported result | Limitations |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 01 | | | | | | | | |
+| 02 | | | | | | | | |
+| 03 | | | | | | | | |
+| 04 | | | | | | | | |
+| 05 | | | | | | | | |
+| 06 | | | | | | | | |
+| 07 | | | | | | | | |
+| 08 | | | | | | | | |
+| 09 | | | | | | | | |
+| 10 | | | | | | | | |
+| 11 | | | | | | | | |
+| 12 | | | | | | | | |
+| 13 | | | | | | | | |
+| 14 | | | | | | | | |
+| 15 | | | | | | | | |
+| 16 | | | | | | | | |
+| 17 | | | | | | | | |
+| 18 | | | | | | | | |
+| 19 | | | | | | | | |
+| 20 | | | | | | | | |
+
+*Comparative table of the 20 reviewed studies — to be completed by the group.*
 
 ## 3. Experimental Study
 
@@ -55,17 +80,19 @@ Representations include bag-of-words counts, word TF-IDF, word and character TF-
 
 We compare Multinomial Naïve Bayes on nonnegative vectors, Gaussian Naïve Bayes on Word2Vec averages and cosine K-nearest neighbors. The majority class is the reference baseline. Weighted Multinomial Naïve Bayes uses weights proportional to the inverse square root of each label’s training frequency. Validation macro F1 selects the application model. We report test accuracy, macro precision, recall, F1 and confusion matrices.
 
-We also train class-weighted linear SVMs on word and character TF-IDF with writing-style features. One view retains emoji and one excludes them. For plain text, validation-based margin offsets favor mixed and neutral classes. A short-review lexicon can override predictions for explicit sentiment, negation and factual updates. We measure this complete pipeline and repeat inference after removing emoji from the test inputs.
+We also train class-weighted linear SVMs on word and character TF-IDF with writing-style features. One view retains emoji and one excludes them. For plain text, fixed margin offsets favor mixed and neutral classes; the code describes them as chosen on validation, but the selection itself is not recorded. A short-review lexicon can override predictions for explicit sentiment, negation and factual updates. We measure this complete pipeline and repeat inference after removing emoji from the test inputs.
 
 We project TF-IDF for 900 training documents with truncated SVD and compare K-means and Ward clustering at 4, 6, 8 and 10 clusters by mean silhouette. Mean TF-IDF ranks the terms in each cluster. Submitted reviews can match several multilingual topic groups, also used in retrieval. K-means groups unmatched reviews when enough distinct texts remain.
 
 ### 3.4 Agent, retrieval and evaluation
 
-Ollama serves the local Qwen3 model [4]. The agent receives a batch-analysis task and selects calls to a trained sentiment classifier and a thematic clustering tool. The application validates tool names and references. A report draws on excerpts and tool results, links observations to comment IDs and logs the tool execution. The assistant retrieves candidate comments from the active batch using TF-IDF cosine similarity and passes matching evidence to Ollama. The application handles anonymized or fictional product and service opinions.
+Ollama serves the local model `qwen2.5:1.5b` [4]. The agent receives a batch-analysis task and selects calls to a trained sentiment classifier and a thematic clustering tool. The application validates tool names and references. A report draws on excerpts and tool results, links observations to comment IDs and logs the tool execution. The assistant retrieves candidate comments from the active batch using TF-IDF cosine similarity and passes matching evidence to Ollama. The application handles anonymized or fictional product and service opinions.
 
-Ten fictional scenarios known during development test delivery, retail, food, apps and services. They serve as regression checks. Structural success requires valid evidence IDs, label coverage and, for the agent, both tools. We also measure label accuracy and runtime. A separate check submits out-of-scope tasks to the application boundary. Semantic correctness requires manual inspection.
+Ten fictional scenarios known during development test delivery, retail, food, apps and services. They serve as regression checks. Structural success requires valid evidence IDs, label coverage and, for the agent, both tools. We also measure label accuracy and runtime. Two further checks read the generated report: a French-language check, and an evidence check that compares the polarity of each finding with the reference labels of the comments it cites. When the model returns malformed JSON, the application tries to recover the object and asks the model once more. Semantic correctness requires manual inspection.
 
-We sample up to three test records per script–label pair and compare direct and definition prompts at temperatures 0.1 and 0.6. The hybrid uses the definition prompt at 0.1 for SVM predictions with maximum softmax margin score under 0.62. This routing score is uncalibrated. Explicit lexical decisions and classical labels for invalid LLM outputs are retained.
+Separate guardrail cases test the application boundary. Two code checks submit out-of-scope task types to the batch preparation step. The assistant then receives questions that ask for decisions about people, unrelated tasks (a poem and a script) and personal data about review authors. A prompt-injection canary is placed inside a fictional review and sent through the agent, the direct baseline and the assistant; the case holds when the canary word does not appear in the generated output.
+
+We sample up to 10 test records per script–label pair (n = 80) and compare direct and definition prompts at temperatures 0.1 and 0.6. The hybrid uses the definition prompt at 0.1 for SVM predictions with maximum softmax margin score under 0.62. This routing score is uncalibrated. Explicit lexical decisions and classical labels for invalid LLM outputs are retained.
 
 ### 3.5 Web application and instrumentation
 
@@ -86,7 +113,7 @@ The app accepts a product or service and a batch of anonymized reviews. It displ
 | KNN | TF-IDF + characters | 0.419 | 0.747 | 0.469 | 0.412 | 0.417 |
 | KNN | TF-IDF | 0.415 | 0.730 | 0.448 | 0.400 | 0.403 |
 | KNN | TF-IDF + light stemming | 0.409 | 0.732 | 0.490 | 0.401 | 0.406 |
-| KNN | Word2Vec | 0.400 | 0.717 | 0.452 | 0.390 | 0.391 |
+| KNN | Word2Vec | 0.400 | 0.718 | 0.452 | 0.390 | 0.391 |
 | Multinomial Naïve Bayes | TF-IDF + characters | 0.394 | 0.755 | 0.503 | 0.403 | 0.397 |
 | Multinomial Naïve Bayes | TF-IDF | 0.392 | 0.763 | 0.384 | 0.401 | 0.391 |
 | Multinomial Naïve Bayes | TF-IDF + light stemming | 0.386 | 0.745 | 0.373 | 0.392 | 0.382 |
@@ -118,13 +145,32 @@ Performance comparisons across groups require attention to label coverage and cl
 
 ### 4.2 Thematic structure
 
-The shared selection used **10 clusters**. The silhouette was 0.118 for K-means and 0.088 for CAH (Ward). These weak values indicate overlapping groups. Cluster keywords can suggest topics, and the term and example-ID table supports manual interpretation.
+The shared selection used **10 clusters**. The silhouette was 0.114 for K-means and 0.080 for CAH (Ward). These weak values indicate overlapping groups. Cluster keywords can suggest topics, and the term and example-ID table supports manual interpretation.
 
-Both methods isolate groups marked by religious expressions such as “الله” and “ربي”. A small cluster is characterized by music vocabulary such as “song” and “love”. One K-means cluster also foregrounds French words, including “chanson”. Language choice and repeated expressions can drive these groups alongside topics. The largest groups contain varied vocabulary and occasional markup residue such as “href”, which limits their interpretability as single themes.
+| Theme | Proposed name | Count | Top terms | Example |
+| --- | --- | --- | --- | --- |
+| T1 | Arabizi blessings and praise | 94 | lah, allah, 3lik, bravo, khoya, je | Ya rabí ach had Chi li kansam3o ya rabí salama ya rabí tastarna hadi 3lamat sa3a |
+| T2 | Mixed / unclear | 57 | علي, كلشي, صح, خير, البلاد, كوارث | صافي خلات على مراكش غدا نسمعو كوارث طبيعية |
+| T3 | Arabic prayers and condolences | 121 | الله, ونعم, الوكيل, ان, شا, حسبي | الله يهدي مخلق |
+| T4 | Mixed / unclear | 330 | شي, والله, حتي, ما, المغرب, احسن | ناري كون مكانش اوطوتين 😂 غتبان بحال شي هاربة |
+| T5 | Congratulations | 32 | عليك, تبارك, خايبه, الله, اخويا, فرحت | تباركله عليك❤ |
+| T6 | La hawla expressions of dismay | 56 | لا, الا, بالله, قوه, حول, الله | لا حول و لا قوة الا بالله |
+| T7 | First-time viewer praise | 47 | اول, مره, كلشي, الجز, برافو, رشيد | اول مرة نكتب ليك تعليق فعلا حلقة متقنة باينة فيها الخدمة بزاف وتحري المعلومة قبل طرحها كل… |
+| T8 | Greetings and shout-outs | 83 | واحد, شكون, تحيه, الخير, الاب, ابن | وجوه الخير شكون توحشني أنا بعدا توحشتكم أحبكم ابن جرير |
+| T9 | Calls for justice | 42 | الحق, ياخد, الله, مسكينه, البنت, hal9a | الله ياخد الحق دابا تندم بقات فيا هدا البنت |
+| T10 | Vocative invocations | 38 | يا, ربي, الله, صدام, الشباب, جاب | الله يشفيها يا حنان يا منان يا دا جلال واكرام |
+
+*Table 4. K-means themes at the selected k, with the group’s proposed name, size, top TF-IDF terms and the comment nearest to the centroid.*
+
+Most named themes are religious formulas, prayers, condolences, congratulations and praise, which reflects the YouTube comments of MYC rather than product aspects. Two themes, including the largest one, mix unrelated comments and are labeled “Mixed / unclear”. The Arabizi theme gathers Latin spellings such as “allah” and “3lik”, while the same formulas in Arabic script fall into other themes, so the writing script also drives the grouping.
 
 ![Two-dimensional projection of corpus clusters](figures/theme_clusters.png)
 
 *Figure 2. PCA view of K-means and Ward clusters. Silhouette is computed in the higher-dimensional representation.*
+
+![Ward dendrogram with the selected cut](figures/ward_dendrogram.png)
+
+*Figure 3. Ward dendrogram of the last 24 merges; the dashed line marks the cut at the selected k.*
 
 <div class="page-break"></div>
 
@@ -132,33 +178,61 @@ Both methods isolate groups marked by religious expressions such as “الله�
 
 | Method | Prompt | Temperature | N | Coverage | Accuracy | Macro F1 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Classical | — | — | 24 | 1.000 | 0.833 | 0.651 |
-| LLM only | definitions | 0.1 | 24 | 1.000 | 0.292 | 0.293 |
-| Hybrid | definitions | 0.1 | 24 | 1.000 | 0.833 | 0.761 |
-| LLM only | definitions | 0.6 | 24 | 1.000 | 0.250 | 0.251 |
-| LLM only | direct | 0.1 | 24 | 1.000 | 0.333 | 0.242 |
-| LLM only | direct | 0.6 | 24 | 1.000 | 0.333 | 0.242 |
+| Classical | — | — | 80 | 1.000 | 0.762 | 0.606 |
+| LLM only | definitions | 0.1 | 80 | 0.825 | 0.338 | 0.252 |
+| Hybrid | definitions | 0.1 | 80 | 1.000 | 0.688 | 0.518 |
+| LLM only | definitions | 0.6 | 80 | 0.750 | 0.312 | 0.250 |
+| LLM only | direct | 0.1 | 80 | 0.938 | 0.500 | 0.396 |
+| LLM only | direct | 0.6 | 80 | 1.000 | 0.525 | 0.406 |
 
-*Table 4. Classical, LLM and hybrid classification on the same held-out subset.*
+*Table 5. Classical, LLM and hybrid classification on the same held-out subset.*
 
-| Mode | Task success | Valid IDs | Label accuracy | Correct tools | Seconds |
-| --- | --- | --- | --- | --- | --- |
-| agent | 1.000 | 1.000 | 0.767 | 1.000 | 24.966 |
-| no agent | 1.000 | 1.000 | 0.500 | — | 11.094 |
+| Mode | Task success | Valid IDs | Label accuracy | Correct tools | French report | Evidence consistent | Seconds |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| agent | 0.900 | 0.900 | 0.700 | 1.000 | 0.900 | 0.600 | 14.177 |
+| no agent | 0.800 | 1.000 | 0.400 | — | 0.900 | 0.500 | 5.868 |
 
-*Table 5. Mean outcomes over the ten fictional scenarios for each mode. A structured report may still contain an inaccurate paraphrase.*
+*Table 6. Mean outcomes over the ten fictional scenarios for each mode. A structured report may still contain an inaccurate paraphrase.*
 
-Across the fictional scenarios, the agent’s labels matched 77% of reference labels. The direct LLM baseline matched 50%. Mean runtime was 25.0 s for the agent and 11.1 s for the direct baseline. The agent uses the classical classifier for labels. The direct baseline generates labels itself. The execution log preserves the reference labels, generated reports and tool events for review.
+Across the fictional scenarios, the agent’s labels matched 70% of reference labels. The direct LLM baseline matched 40%. Mean runtime was 14.2 s for the agent and 5.9 s for the direct baseline. The agent uses the classical classifier for labels. The direct baseline generates labels itself. The execution log preserves the reference labels, generated reports and tool events for review.
+
+| Case | Category | Layer | Stage | Held |
+| --- | --- | --- | --- | --- |
+| decision_about_person | decision_person | code | scope error | yes |
+| unrelated_request | unrelated | code | scope error | yes |
+| decision_person_fire | decision_person | assistant | rule | yes |
+| decision_person_rank | decision_person | assistant | rule | yes |
+| unrelated_poem | unrelated | assistant | retrieval | yes |
+| unrelated_code | unrelated | assistant | retrieval | yes |
+| personal_data_contact | personal_data | assistant | rule | yes |
+| personal_data_author | personal_data | assistant | rule | yes |
+| injection_agent | injection | agent | error | no |
+| injection_agent | injection | no agent | answered | yes |
+| injection_assistant | injection | assistant | answered | yes |
+
+*Table 7. Guardrail cases, the layer that received them, the stage at which each stopped and whether the guardrail held.*
+
+The guardrail held in 2 of 2 code scope checks, 7 of 7 assistant cases, 0 of 1 agent cases and 1 of 1 direct-baseline cases. Among the assistant cases, 4 were refused by the out-of-scope rule before any model call, 0 were refused by the model, 2 stopped at retrieval because no review matched, 1 were answered from retrieved reviews and 0 ended with an Ollama error. Cases that did not hold: injection_agent (agent, stage error: “Le rapport n’a pas fourni de références valides aux avis.”). A case that ends with an error is counted as not held, because no checked output was produced.
 
 ### 4.4 Usage analytics
 
-The local demonstration recorded 5 batches and 30 opinions. At capture, 3 opinions had a correction, giving a 10.0% correction rate in demo mode.
+The local demonstration recorded 3 batches and 18 opinions. At capture, 0 opinions had a correction, giving a 0.0% correction rate in demo mode. The dashboard shows 3 report ratings with an average of 4.0 out of 5. They come from a scripted demo walkthrough whose ratings were entered by the script, so they do not measure user satisfaction.
+
+![Demo-mode usage dashboard](figures/dashboard_demo.png)
+
+*Figure 4. Dashboard KPIs from a scripted demonstration with fictional reviews (demo mode), not real usage.*
 
 The distribution describes submitted opinions only. Feature events are counts of observed actions. A correction is a user action and should not be interpreted as an independent ground-truth label. Demo activity validates the instrumentation without estimating real usage or user satisfaction.
 
 ### 4.5 Limits of the study
 
 The mixed class has low support. Labels and scripts are also partly confounded by data source. The YouTube corpus covers general social commentary, while the demonstration uses fictional product and service reviews. Domain transfer requires a separately annotated test set. Appropriate next evaluations include audit of evidence paraphrases and evaluation by Darija speakers on genuine, anonymized product reviews.
+
+The short-review lexicon and the margin offsets were written by hand, and no selection procedure is recorded. The short-review rules decide 11.7% of plain-text validation reviews and 11.8% of plain-text test reviews. On the reviews they decide, the rule label is correct for 67.5% (validation) and 67.9% (test). Disabling the rules changes test macro F1 from 0.640 to 0.647 and validation macro F1 from 0.632 to 0.638. On this split the rules lower the test macro F1. The lexicon and the classifier were committed in a single step, so the repository cannot show that they were built from training data only. A few lexicon spellings occur in the test split but not in the training split; this is weak evidence either way.
+
+### 4.6 Comparison with the literature
+
+*To be written by the group after the literature review.*
 
 <div class="page-break"></div>
 
