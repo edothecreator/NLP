@@ -278,14 +278,18 @@ python -m pytest tests/ -v
 ## Results
 
 - Balanced corpus: 1,000 positive / 1,000 negative / 1,000 neutral.
-- Vocabulary (BoW/TF-IDF): **10,867** terms; matrix density ≈ 0.068% (sparse).
+- Vocabulary (BoW/TF-IDF): **10,824** terms; matrix density ≈ 0.068% (sparse).
 - Documents are short (≈ 7–8 content tokens on average), so TF-IDF similarity is
   low: **intra-class mean 0.0045** vs **inter-class mean 0.0027** — same-class
   comments are only *slightly* more similar.
-- Word2Vec (719-word vocab) groups co-occurring words (religious/greeting
+- Word2Vec (721-word vocab) groups co-occurring words (religious/greeting
   cluster; المغرب near sports terms) — distributional, **not** sentiment.
 - Figures in `results/figures/`; written analysis in
   `results/analysis_summary.md`.
+- These values come from `python main.py` with the current preprocessing,
+  which also removes Arabic punctuation such as `،`. The French report in
+  `reports/rapport_final.md` was written before that change and gives
+  10,867 terms and 719 Word2Vec words.
 
 > Raw word frequency is **not** evidence of sentiment, and nearest-neighbour
 > words are **not** sentiment labels. This historical MAC-only exploration
@@ -302,7 +306,7 @@ python -m pytest tests/ -v
   not model their effect on polarity.
 - **Lossy normalization** — e.g. ة→ه, ئ→ي reduce sparsity but merge some
   distinct forms.
-- **gensim / Python 3.14** incompatibility requires the separate 3.12 venv.
+- **gensim / Python 3.14** incompatibility: use the Python 3.12 `.venv` from Manual setup.
 
 ## Project structure
 
