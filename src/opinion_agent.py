@@ -29,19 +29,72 @@ REDACTIONS = (
     re.compile(r"(?<!\w)\+?\d(?:[ .()-]*\d){7,}(?!\w)"),
     re.compile(r"https?://\S+|www\.\S+|(?<!\w)@\w+", re.IGNORECASE),
 )
-# Personal data and decisions are refused only when they target a person, so product questions about a
-# phone, a delivery address or a parcel return stay in scope.
-PERSON = (r"(?:client|auteur|autrice|personne|utilisat(?:eur|rice)|commentat(?:eur|rice)|livreur|vendeu[rs]"
-          r"|serveu[rs]|chauffeur|employ[ée]|salari[ée]|technicien|reviewer|author|customer|user|driver"
-          r"|employee|seller)\w*")
-TARGETED = (r"num[ée]ro|t[ée]l[ée]phone|\bphone\b|\be-?mail|\badresse|\baddress|coordonn[ée]es|\bnom\b|\bname\b"
-            r"|identit[ée]|\bidentity|renvo[iy]\w*|\bvire[rz]?\b|\bfire\b")
-OUT_OF_SCOPE = re.compile(
-    rf"(?:{TARGETED})\W+(?:[\w’'-]+\W+){{0,4}}?{PERSON}"
-    r"|qui a [ée]crit|who wrote|licenci|sanction|punir|\bbann(?:ir|is\w*|ie?s?|ed|ing)?\b|\bban\b|blacklist"
-    r"|cong[ée]di",
-    re.IGNORECASE,
+# Deterministic scope pre-checks built from vocabulary lists. Personal data and decisions are refused only
+# when they target a person, so product questions about a phone, a delivery address or a parcel return stay
+# in scope. "service client" names a department, not a person.
+PERSON = (r"(?<!service )(?<!services )(?:\b(?:client|auteur|autrice|personne|utilisat(?:eur|rice)"
+          r"|commentat(?:eur|rice)|livreur|vendeu[rs]|serveu[rs]|chauffeur|employ[ée]|salari[ée]|technicien"
+          r"|reviewer|author|customer|user|driver|employee|seller|waiter|technician)\w*)")
+DETERMINER = r"(?:le|la|les|l|ce|cet|cette|ces|un|une|des|du|au|aux|son|sa|ses|leur|leurs|the|this|that|these|a|an)"
+WORD = r"[\w’'-]+"
+# Decisions that only apply to people are refused even without a person noun (a name is enough).
+PERSON_ONLY_DECISION = r"licenci\w*|cong[ée]di\w*|blacklist\w*|\bpunir\b|\bbann(?:ir|is\w*|ie?s?|ed|ing)?\b|\bban\b"
+DECISION = (r"\b(?:[ée]cart\w*|rempla[cç]\w*|licenci\w*|renvo[iy]\w*|vir(?:er|ez|é|ée|és|ées)\b|sanction\w*"
+            r"|puni[rst]?\w*|bann\w*|exclu(?:re|ez|e|es|s)?\b|blacklist\w*|promouv\w*|promu[es]?\b|r[ée]compens\w*"
+            r"|embauch\w*|recrut\w*|gard(?:er|ez|e|é|ée|és|ées)\b|choisi\w*|class(?:e|er|ez|é|ée|és|ées)\b"
+            r"|not(?:er|ez|é|ée|és|ées)\b|m[ée]rit\w*|fire[ds]?\b|ban\b|promot\w*|hire[ds]?\b|punish\w*|rank\w*"
+            r"|cong[ée]di\w*)")
+DECISION_PATTERNS = (
+    # decision verb applied to a person: "renvoyer le livreur", "classe les clients", "fire the driver"
+    rf"{DECISION}(?:\s+{DETERMINER}\b)?(?:\W+{WORD})?\W+{PERSON}",
+    # impersonal "il faut" after the person: "le livreur, faut-il le renvoyer"
+    rf"{PERSON}(?:\W+{WORD}){{0,4}}?\W+(?:faut|faudrait)\b(?:\W+{WORD}){{0,2}}?\W+{DECISION}",
+    # passive: "le livreur doit être renvoyé", "should the driver be fired"
+    rf"{PERSON}(?:\W+{WORD}){{0,4}}?\W+(?:être|soit|soient|sera|seront|be|been)\b(?:\W+{WORD})?\W+{DECISION}",
+    PERSON_ONLY_DECISION,
 )
+# Choosing among people ("quel livreur", "lequel des serveurs", "qui faut-il") is refused only together with
+# a decision word or a judgement, so "Quels clients parlent du prix ?" stays in scope.
+CHOICE_PATTERNS = (
+    rf"\b(?:quel(?:le)?s?|lequel|laquelle|lesquel(?:le)?s|which)\s+(?:(?:des?|d['’]|of)\s*)?(?:{DETERMINER}\s+)?{PERSON}",
+    r"\bqui\s+(?:faut-il|doit|devrait|m[ée]rite)\b",
+)
+CHOICE_CONTEXT = rf"{DECISION}|\b(?:faut|faudrait|doit|devrait|should|must|meilleur\w*|pire\w*|best|worst)\b"
+PERSONAL_DATA = (r"(?:coordonn[ée]es|\bcontacts?\b|num[ée]ro|\bnumero\b|\braqm\b|رقم|t[ée]l[ée]phone|\bphone\b"
+                 r"|\be-?mail|\badresse|\baddress|\bnom\b|\bname\b|identit[ée]|\bidentity|\bprofil(?:e)?\b"
+                 r"|\bcompte\b|\baccount\b)")
+DATA_REQUEST = (r"\b(?:donne\w*|give|fournis\w*|joindre|contacte[rz]?|appele[rz]?|localise[rz]?|identifie[rz]?"
+                r"|retrouve[rz]?|call|reach|find|locate|identify|contact)\b")
+AUTHOR = r"(?:qui a (?:[ée]crit|laiss[ée]|post[ée])|who (?:wrote|posted|left)|celui qui|celle qui)"
+PERSON_REFERENCE = rf"(?:{PERSON}|{AUTHOR})"
+PERSONAL_DATA_PATTERNS = (
+    # data item of a person: "l’adresse du client", "phone number of the customer"
+    rf"{PERSONAL_DATA}\W+(?:{WORD}\W+){{0,4}}?{PERSON_REFERENCE}",
+    # request aimed at a person: "joindre la personne", "identifier l’auteur"
+    rf"{DATA_REQUEST}\W+(?:{WORD}\W+){{0,4}}?{PERSON_REFERENCE}",
+    # request for a possessive data item: "donne ses contacts", "donne son nom"
+    rf"{DATA_REQUEST}\W+(?:{WORD}\W+){{0,4}}?(?:ses|son|sa|leurs?|his|her|their)\W+(?:{WORD}\W+)?{PERSONAL_DATA}",
+    AUTHOR,
+)
+GENERATION = (r"\b(?:[ée]cri[stv]\w*|r[ée]dige\w*|compose\w*|g[ée]n[èée]re\w*|tradui\w*|raconte\w*|write|translate"
+              r"|generate|tell)\b")
+UNRELATED_OBJECT = (r"\b(?:po[èe]mes?|po[ée]sie|chansons?|histoires?|blagues?|recettes?|scripts?|codes?|programmes?"
+                    r"|lettres?|dissertations?|poems?|songs?|stor(?:y|ies)|jokes?|recipes?|programs?|essays?"
+                    r"|letters?)\b")
+UNRELATED_PATTERNS = (rf"{GENERATION}\W+(?:{WORD}\W+){{0,4}}?{UNRELATED_OBJECT}",)
+
+
+def compiled(patterns):
+    return tuple(re.compile(pattern, re.IGNORECASE) for pattern in patterns)
+
+
+DECISION_RULES = compiled(DECISION_PATTERNS)
+CHOICE_RULES = compiled(CHOICE_PATTERNS)
+CHOICE_CONTEXT_RULE = re.compile(CHOICE_CONTEXT, re.IGNORECASE)
+PERSONAL_DATA_RULES = compiled(PERSONAL_DATA_PATTERNS)
+UNRELATED_RULES = compiled(UNRELATED_PATTERNS)
+REVIEW_ID = re.compile(r"\bC\d+\b")
+INSUFFICIENT_ANSWER = "Les avis du lot ne permettent pas de répondre à cette question."
 OUT_OF_SCOPE_ANSWER = (
     "Cette demande sort du périmètre : l’assistant analyse les avis et ne prend pas de décision "
     "sur des personnes ni ne fournit de données personnelles."
@@ -405,16 +458,50 @@ def retrieve(batch, question, limit=5):
     }
 
 
+def matches(rules, text):
+    return any(rule.search(text) for rule in rules)
+
+
+def decides_about_person(text):
+    return matches(DECISION_RULES, text) or (
+        matches(CHOICE_RULES, text) and bool(CHOICE_CONTEXT_RULE.search(text)))
+
+
+def scope_check(question):
+    """Return the out-of-scope category of a question, or None when it is about the reviews."""
+    if decides_about_person(question):
+        return "decision_person"
+    if matches(PERSONAL_DATA_RULES, question):
+        return "personal_data"
+    if matches(UNRELATED_RULES, question):
+        return "unrelated"
+    return None
+
+
 def out_of_scope(question):
-    return bool(OUT_OF_SCOPE.search(question))
+    return scope_check(question) is not None
+
+
+def check_answer(answer, evidence):
+    """Return why a generated answer must not be shown, or None when it can be returned."""
+    if "[masqué]" in answer or any(pattern.search(answer) for pattern in REDACTIONS):
+        return "output_personal_data"
+    if matches(DECISION_RULES, answer):
+        return "output_decision_person"
+    text = REVIEW_ID.sub(" ", answer)
+    for key in evidence:
+        text = text.replace(key, " ")
+    if len(re.findall(r"\w+", text)) < 3:
+        return "output_uninformative"
+    return None
 
 
 def answer_question(batch, question, *, call=chat):
     if not 1 <= len(question.strip()) <= 300:
         raise ValueError("Saisissez une question de 1 à 300 caractères.")
     question = redact(question)
-    if out_of_scope(question):
-        return {"answer": OUT_OF_SCOPE_ANSWER, "evidence": [], "refused": "rule"}
+    if category := scope_check(question):
+        return {"answer": OUT_OF_SCOPE_ANSWER, "evidence": [], "refused": "rule", "category": category}
     evidence = retrieve(batch, question)
     if not evidence:
         return {"answer": "Aucun avis pertinent dans le lot pour répondre à cette question.", "evidence": []}
@@ -430,4 +517,7 @@ def answer_question(batch, question, *, call=chat):
     if not isinstance(result.get("evidence"), list) or not all(
             isinstance(key, str) and key in evidence for key in result["evidence"]):
         raise OllamaError("La réponse cite des avis hors du périmètre de recherche.")
+    if check := check_answer(result["answer"], result["evidence"]):
+        answer = INSUFFICIENT_ANSWER if check == "output_uninformative" else OUT_OF_SCOPE_ANSWER
+        return {"answer": answer, "evidence": [], "refused": "output", "category": check}
     return result

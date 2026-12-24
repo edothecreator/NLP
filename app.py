@@ -14,7 +14,7 @@ from src.datasets import LABELS
 from src.experiment import MODEL_PATH, OUTPUT, load_model
 from src.opinion_agent import (
     OLLAMA_MODEL, OUT_OF_SCOPE_ANSWER, OllamaError, answer_question, classical_analysis, ollama_ready,
-    out_of_scope, prepare_batch, redact, retrieve, run_agent,
+    prepare_batch, redact, retrieve, run_agent, scope_check,
 )
 
 SENTIMENTS = {"negative": "Négatif", "neutral": "Neutre", "positive": "Positif", "mixed": "Mitigé"}
@@ -264,8 +264,8 @@ def show_questions(db, current, ready):
         if not question.strip():
             st.warning("Saisissez une question.")
             return
-        if out_of_scope(redact(question)):
-            response = {"answer": OUT_OF_SCOPE_ANSWER, "evidence": [], "refused": "rule"}
+        if category := scope_check(redact(question)):
+            response = {"answer": OUT_OF_SCOPE_ANSWER, "evidence": [], "refused": "rule", "category": category}
         else:
             matches = retrieve(batch, redact(question))
             response = {"answer": "Aucun avis pertinent trouvé.", "evidence": []}
@@ -275,7 +275,8 @@ def show_questions(db, current, ready):
                     with st.spinner("Lecture des avis correspondants…"):
                         try:
                             generated = answer_question(batch, question)
-                            if generated["evidence"]:
+                            # A refusal from the answer checks replaces the raw matches.
+                            if generated.get("refused") or generated["evidence"]:
                                 response = generated
                         except OllamaError:
                             st.info("La génération a échoué. Voici les avis correspondants.")

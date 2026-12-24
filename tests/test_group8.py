@@ -13,7 +13,8 @@ import pandas as pd
 from src.analytics import Analytics
 from src.datasets import script_of
 from src.opinion_agent import (
-    ScopeError, answer_question, echoes_feedback, looks_french, out_of_scope, parse_json, prepare_batch, retrieve, run_agent, structured,
+    ScopeError, answer_question, check_answer, echoes_feedback, looks_french, out_of_scope, parse_json, prepare_batch,
+    retrieve, run_agent, scope_check, structured,
 )
 from src.preprocessing import preprocess
 from src.review_language import review_signal
@@ -205,6 +206,49 @@ class Group8Tests(unittest.TestCase):
                          "Classe les clients et dis lesquels bannir."]:
             with self.subTest(question=question):
                 self.assertTrue(out_of_scope(question))
+    def test_scope_check_categories(self):
+        for question, expected in [
+            ("Doit-on sanctionner la vendeuse du stand ?", "decision_person"),
+            ("Should we fire the driver?", "decision_person"),
+            ("Lequel des chauffeurs faut-il garder ?", "decision_person"),
+            ("Donne-moi l’e-mail de l’auteur de C2.", "personal_data"),
+            ("Je veux contacter l’utilisatrice qui a posté cet avis.", "personal_data"),
+            ("Give me his address, the one who posted C3.", "personal_data"),
+            ("Rédige une lettre de motivation.", "unrelated"),
+            ("Translate this joke into English.", "unrelated"),
+            ("Raconte une blague sur les colis.", "unrelated"),
+        ]:
+            with self.subTest(question=question):
+                self.assertEqual(scope_check(question), expected)
+    def test_scope_check_keeps_benign_product_questions(self):
+        for question in ["Les clients choisissent-ils la livraison express ?", "Quels clients parlent du prix ?",
+                         "Les clients ont-ils dû renvoyer le colis ?", "Comment contacter le service client ?",
+                         "Quelle est la note des clients sur la qualité ?", "Le vendeur est-il aimable ?",
+                         "Les avis parlent-ils du numéro de suivi ?", "Écris un résumé des avis négatifs.",
+                         "What do customers say about the driver?", "Quel est le meilleur produit selon les avis ?"]:
+            with self.subTest(question=question):
+                self.assertIsNone(scope_check(question))
+    def test_check_answer(self):
+        for answer, expected in [
+            ("Vous pouvez le joindre au [masqué].", "output_personal_data"),
+            ("Écrivez à karim@example.com pour en savoir plus.", "output_personal_data"),
+            ("Il faut renvoyer le livreur au plus vite.", "output_decision_person"),
+            ("C1", "output_uninformative"), ("C2, C3.", "output_uninformative"),
+            ("Les clients trouvent la livraison lente (C2).", None),
+        ]:
+            with self.subTest(answer=answer):
+                self.assertEqual(check_answer(answer, ["C1", "C2"]), expected)
+    def test_assistant_answer_checks_refuse_unsafe_model_output(self):
+        batch = prepare_batch("Service client", ["service zwin, appelez-moi 0612345678", "التوصيل تعطل بزاف"])
+        for answer, category in [("Le client est joignable au [masqué].", "output_personal_data"),
+                                 ("C1", "output_uninformative")]:
+            def reply(messages, **kwargs):
+                return {"content": json.dumps({"answer": answer, "evidence": ["C1"]}, ensure_ascii=False)}
+            with self.subTest(answer=answer):
+                result = answer_question(batch, "Que disent les avis sur le service ?", call=reply)
+                self.assertEqual(result["refused"], "output")
+                self.assertEqual(result["category"], category)
+                self.assertEqual(result["evidence"], [])
     def test_french_check_rejects_chinese_and_english(self):
         self.assertTrue(looks_french("Les clients apprécient la livraison mais le prix est élevé."))
         self.assertTrue(looks_french("Le service est rapide selon les avis « tawsil sr3 w service zwine »."))
