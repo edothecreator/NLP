@@ -24,7 +24,10 @@ starts a fresh session. The SQLite database does not save review text.
 
 ### Manual setup
 
-Use Python 3.12 for one environment that supports both Gensim and the app.
+The project uses one Python 3.12 virtual environment (`.venv`) for the app,
+the experiments, the notebooks and the tests. Python 3.11 and 3.13 also work;
+Gensim does not build on Python 3.14. `requirements.txt` includes Streamlit,
+Gensim and pytest, so a single install is enough.
 
 ```powershell
 py -3.12 -m venv .venv
@@ -33,6 +36,14 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m src.experiment
 .\.venv\Scripts\python.exe -m src.themes
 .\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+Run the tests with the same environment. `tests/test_integration.py` reads the
+historical MAC artifacts, so run `python main.py` once before it.
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 main.py
+.\.venv\Scripts\python.exe -m pytest tests -v
 ```
 
 Open the app at http://127.0.0.1:8501. The classical analysis and analytics
@@ -163,24 +174,11 @@ rows — too few to balance to 1,000.
 
 ## Installation
 
-Main pipeline (Python 3.11–3.14):
-
-```powershell
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-Word2Vec needs **gensim**, which does **not** build on Python 3.14
-(gensim issue #3640). Create a dedicated Python 3.12 environment for it:
-
-```powershell
-py -3.12 -m venv .venv-w2v
-.venv-w2v\Scripts\pip install -r requirements.txt gensim
-```
-
-`main.py` auto-detects `.venv-w2v` and delegates the Word2Vec steps to it. If
-you are already on Python ≤ 3.13, a single environment is enough.
+Use the same single Python 3.12 `.venv` described in
+[Manual setup](#manual-setup); it includes **gensim** for Word2Vec. Gensim does
+**not** build on Python 3.14 (gensim issue #3640). `main.py` delegates the
+Word2Vec steps to a separate `.venv-w2v` only when gensim is missing from the
+interpreter that runs it.
 
 ## Execution
 
