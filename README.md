@@ -51,14 +51,14 @@ run locally with the model saved by `src.experiment`. For the assistant and
 agent, start Ollama on loopback and pull the tool-capable model.
 
 ```powershell
-ollama pull qwen2.5:1.5b
+ollama pull qwen3:1.7b
 # Or start the workspace-local runtime and pull the same model
 powershell -ExecutionPolicy Bypass -File scripts/ollama-local.ps1
 ```
 
-The default model is `qwen2.5:1.5b`, the model used for the reported agent and
-LLM results. To use `qwen3:1.7b` instead, run `ollama pull qwen3:1.7b`, set
-`$env:DARIJA_OLLAMA_MODEL = "qwen3:1.7b"` and re-run `python -m src.evaluate_agent`
+The default model is `qwen3:1.7b` (read from `src/ollama_model.txt`), the model used
+for the reported agent and LLM results. To use another tag, pull it, set
+`$env:DARIJA_OLLAMA_MODEL` to it and re-run `python -m src.evaluate_agent`
 before rebuilding the submission, because the results depend on the model.
 
 The local helper uses `.ollama/runtime/ollama.exe` when present, or the installed

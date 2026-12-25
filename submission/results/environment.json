@@ -8,5 +8,5 @@
     "scipy": "1.18.1",
     "streamlit": "1.69.0"
   },
-  "ollama_model": "qwen2.5:1.5b"
+  "ollama_model": "qwen3:1.7b"
 }

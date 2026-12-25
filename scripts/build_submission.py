@@ -16,8 +16,8 @@ SUBMISSION = ROOT / "submission"
 RESULTS = ROOT / "results" / "group8"
 sys.path.insert(0, str(ROOT))
 
+from scripts.literature import literature_table, read_grid, references
 from src.analytics import DEMO_CAPTURE, Analytics
-from src.evaluate_agent import PER_GROUP
 from src.scenarios import GUARDRAIL_CASES, SCENARIOS
 
 FILES = (
@@ -141,7 +141,12 @@ def render_article(data):
     lexicon = {row["split"]: row for row in data["lexicon"]}
     validation, test = lexicon["validation"], lexicon["test"]
     model = read_csv("agent_scenarios.csv")[0]["ollama_model"]
+    grid = read_grid()
+    reference_list, citations = references(grid, model)
     values = {
+        **citations,
+        "literature_table": literature_table(grid),
+        "references": reference_list,
         "ollama_model": f"`{model}`",
         "no_emoji": (f"{study['without_emoji']['accuracy']:.1%} accuracy and "
                      f"{score(study['without_emoji']['f1_macro'])} macro F1"),
@@ -183,7 +188,7 @@ def render_article(data):
             [[row["theme"], row["proposed_name"], row["count"], row["top_terms"],
               shorten(row["example_texts"].split(" | ")[0])] for row in themes],
         ),
-        "llm_sample": (f"We sample up to {PER_GROUP} test records per script–label pair "
+        "llm_sample": (f"We sample up to {llm[0]['per_group']} test records per script–label pair "
                        f"(n = {llm[0]['n']})"),
         "lexicon_discussion": (
             f"The short-review rules decide {float(validation['rule_coverage']):.1%} of plain-text validation "
@@ -246,22 +251,23 @@ def render_article(data):
     html = markdown.markdown(article, extensions=["tables", "fenced_code", "md_in_html"])
     css = """
     @page {
-        size: A4; margin: 15mm 16mm;
+        size: A4; margin: 12mm 14mm;
         @bottom-right { content: counter(page) " / " counter(pages); color: #4f675e; font: 8pt Arial, sans-serif; }
     }
     * { box-sizing: border-box; }
-    body { color: #172c29; font: 10.5pt/1.52 "Segoe UI", Arial, sans-serif; max-width: 780px; margin: 28px auto; }
-    h1 { font-size: 32pt; letter-spacing: -1pt; line-height: 1.05; margin: 22px 0 12px; }
-    h2 { font-size: 17pt; line-height: 1.12; border-bottom: 1px solid #a8bcb5; padding-bottom: 5px; }
-    h3 { font-size: 12pt; margin-bottom: 4px; }
+    body { color: #172c29; font: 9pt/1.33 "Segoe UI", Arial, sans-serif; max-width: 780px; margin: 28px auto; }
+    h1 { font-size: 24pt; letter-spacing: -1pt; line-height: 1.05; margin: 22px 0 12px; }
+    h2 { font-size: 14pt; line-height: 1.12; border-bottom: 1px solid #a8bcb5; padding-bottom: 5px; }
+    h3 { font-size: 11pt; margin-bottom: 4px; }
     h1, h2, h3 { color: #17483e; break-after: avoid; }
-    p { margin: 7px 0 12px; }
+    p { margin: 4px 0 8px; }
     a { color: #146d5b; }
-    table { border-collapse: collapse; font-size: 8.2pt; width: 100%; margin: 9px 0 5px; break-inside: avoid; }
+    table { border-collapse: collapse; font-size: 7pt; width: 100%; margin: 6px 0 4px; }
+    tr { break-inside: avoid; }
     th { background: #e9f0ec; font-weight: 650; }
-    td, th { text-align: left; vertical-align: top; border-bottom: 1px solid #cbd8d2; padding: 3px 5px; }
-    img { display: block; max-width: 88%; max-height: 82mm; margin: 12px auto 4px; }
-    img[alt^="Confusion matrix"] { max-height: 65mm; }
+    td, th { text-align: left; vertical-align: top; border-bottom: 1px solid #cbd8d2; padding: 2px 4px; }
+    img { display: block; max-width: 88%; max-height: 56mm; margin: 8px auto 2px; }
+    img[alt^="Confusion matrix"] { max-height: 48mm; }
     em { color: #3c5952; }
     @media print { body { margin: 0; } .page-break { break-before: page; } }
     """
