@@ -50,7 +50,7 @@ NEGATIVE = """
 معطل معطلة متعطل تأخر تأخرات متأخر متأخرة بطيء بطيئة غالي غالية ضعيف ضعيفة ضيقة ناقص ناقصة
 عيان عيانة باردة موسخ موسخة كيحبس كيتقطع حشومة كرهت ندمت تسنيت تعطل
 ماعجبنيش ماعجباتنيش معجبنيش معجباتنيش مخدامش ماخدامش مخداماش مكيخدمش
-khayb khayba khayeb khaybin 5ayb 5ayba khaib khaiba 3yan 3yana na9s na9sa ghali ghalia ghalya
+khayb khayba khayeb khaybin 5ayb 5ayba khaib khaiba 3yan 3yana na9s na9sa na9ss na9ssa naqis naqisa ghali ghalia ghalya
 t2kher t2khr t3tel m3tel m3atal bti2 barda mkhser mochkil mouchkil moshkil m3jbnich ma3jbnich
 ma3jbatnich makhdamch 7chouma hchouma nssaba zbel
 nul nulle mauvais mauvaise déçu déçue decu decue décevant catastrophique horrible lent lente retard

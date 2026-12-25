@@ -28,6 +28,8 @@ class Group8Tests(unittest.TestCase):
             ("khadma machi zwina", "negative"), ("خدمة ماشي خايبة", "positive"),
             ("livraison rapide mais prix غالي", "mixed"), ("جودة ممتازة", "positive"),
             ("وصل الطلب اليوم", "neutral"), ("ma 3jbnich", "negative"),
+            ("khdma dialkom na9ssa nzaf", "negative"),
+            ("khdma na9sssa mais taman mzyan", "mixed"),
             ("mot inconnu", None),
         ]:
             with self.subTest(review=text):
